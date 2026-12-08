@@ -9,7 +9,9 @@ import { useHikeRent } from "@/context/HikeRentContext";
 export default function FavoritesScreen() {
   const router = useRouter();
   const { favoriteIds, toggleFavorite } = useHikeRent();
-  const favoriteItems = equipment.filter((item) => favoriteIds.includes(item.id));
+  const favoriteItems = equipment.filter((item) =>
+    favoriteIds.includes(item.id),
+  );
 
   function openEquipment(id: number): void {
     router.push({ pathname: "/equipment/[id]", params: { id: String(id) } });

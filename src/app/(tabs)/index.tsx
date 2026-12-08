@@ -9,17 +9,17 @@ import {
   View,
 } from "react-native";
 
+import { AdminBanner } from "@/components/admin/AdminBanner";
 import { EquipmentCard } from "@/components/EquipmentCard";
-import { equipment } from "@/constants/equipment";
 import { useHikeRent } from "@/context/HikeRentContext";
 import { getMalangWeather, type MalangWeather } from "@/services/weather";
 
-const featuredGear = equipment.slice(0, 2);
 const popularCategories = ["Tenda", "Carrier", "Tidur", "Keamanan"];
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { favoriteIds, toggleFavorite } = useHikeRent();
+  const { equipmentList, favoriteIds, toggleFavorite } = useHikeRent();
+  const featuredGear = equipmentList.slice(0, 2);
   const [weather, setWeather] = useState<MalangWeather | null>(null);
   const [weatherError, setWeatherError] = useState(false);
 
@@ -36,6 +36,7 @@ export default function HomeScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.content}>
+        <AdminBanner />
         <View style={styles.header}>
           <View style={styles.brand}>
             <Image
@@ -74,7 +75,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
-        // ditampilkan disini 
         <View style={styles.weatherCard}>
           <View style={styles.weatherIcon}>
             <Text style={styles.weatherIconText}>☀</Text>
@@ -89,6 +89,38 @@ export default function HomeScreen() {
                   : "Memuat informasi cuaca..."}
             </Text>
           </View>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionEyebrow}>FITUR PERANGKAT PENDAKI</Text>
+            <Text style={styles.sectionTitle}>Alat Navigasi Outdoor</Text>
+          </View>
+        </View>
+        <View style={styles.deviceToolsRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/trail-location")}
+            style={styles.deviceToolCard}
+          >
+            <Text style={styles.deviceToolBadge}>EXPO-LOCATION</Text>
+            <Text style={styles.deviceToolTitle}>GPS & Basecamp</Text>
+            <Text style={styles.deviceToolDesc}>
+              Cek koordinat GPS, elevasi, dan jarak ke Basecamp Malang.
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/compass")}
+            style={styles.deviceToolCard}
+          >
+            <Text style={styles.deviceToolBadge}>EXPO-SENSORS</Text>
+            <Text style={styles.deviceToolTitle}>Kompas Pendakian</Text>
+            <Text style={styles.deviceToolDesc}>
+              Penunjuk arah mata angin real-time dengan Magnetometer.
+            </Text>
+          </Pressable>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -137,11 +169,11 @@ export default function HomeScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push("/how-to-rent")}
+          onPress={() => router.push("/notes")}
           style={styles.howToLink}
         >
-          <Text style={styles.howToTitle}>Baru pertama menyewa?</Text>
-          <Text style={styles.howToText}>Lihat panduan sewa HikeRent ›</Text>
+          <Text style={styles.howToTitle}>NOTES</Text>
+          <Text style={styles.howToText}>saran untuk kami ›</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -341,5 +373,35 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: "#496B52",
     fontSize: 11,
+  },
+  deviceToolsRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  deviceToolCard: {
+    flex: 1,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#DCE4D9",
+    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+  },
+  deviceToolBadge: {
+    color: "#A15A37",
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  deviceToolTitle: {
+    marginTop: 5,
+    color: "#203D32",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  deviceToolDesc: {
+    marginTop: 4,
+    color: "#66766B",
+    fontSize: 10,
+    lineHeight: 15,
   },
 });

@@ -7,7 +7,16 @@ import {
   type ReactNode,
 } from "react";
 
-import type { EquipmentItem } from "@/constants/equipment";
+import {
+  equipment as initialEquipment,
+  type EquipmentItem,
+} from "@/constants/equipment";
+
+export type OrderStatus =
+  | "Menunggu konfirmasi"
+  | "Disetujui"
+  | "Selesai"
+  | "Ditolak";
 
 export interface RentalOrder {
   id: number;
@@ -16,19 +25,24 @@ export interface RentalOrder {
   quantity: number;
   totalPerDay: number;
   createdAt: string;
-  status: "Menunggu konfirmasi";
+  status: OrderStatus;
 }
 
 interface HikeRentContextValue {
+  equipmentList: EquipmentItem[];
   favoriteIds: number[];
   orders: RentalOrder[];
   toggleFavorite: (equipmentId: number) => void;
   addOrder: (item: EquipmentItem, quantity: number) => void;
+  updateOrderStatus: (orderId: number, status: OrderStatus) => void;
+  adjustEquipmentStock: (equipmentId: number, delta: number) => void;
 }
 
 const HikeRentContext = createContext<HikeRentContextValue | null>(null);
 
 export function HikeRentProvider({ children }: { children: ReactNode }) {
+  const [equipmentList, setEquipmentList] =
+    useState<EquipmentItem[]>(initialEquipment);
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [orders, setOrders] = useState<RentalOrder[]>([]);
 
@@ -55,12 +69,62 @@ export function HikeRentProvider({ children }: { children: ReactNode }) {
     ]);
   }, []);
 
-  const value = useMemo(
-    () => ({ favoriteIds, orders, toggleFavorite, addOrder }),
-    [favoriteIds, orders, toggleFavorite, addOrder],
+  const updateOrderStatus = useCallback(
+    (orderId: number, status: OrderStatus) => {
+      setOrders((current) =>
+        current.map((order) =>
+          order.id === orderId ? { ...order, status } : order,
+        ),
+      );
+    },
+    [],
   );
 
-  return <HikeRentContext.Provider value={value}>{children}</HikeRentContext.Provider>;
+  const adjustEquipmentStock = useCallback(
+    (equipmentId: number, delta: number) => {
+      setEquipmentList((current) =>
+        current.map((item) => {
+          if (item.id !== equipmentId) {
+            return item;
+          }
+          const nextStock = Math.max(0, item.stock + delta);
+          return {
+            ...item,
+            stock: nextStock,
+            available: nextStock > 0,
+          };
+        }),
+      );
+    },
+    [],
+  );
+
+  const value = useMemo(
+    () => ({
+      equipmentList,
+      favoriteIds,
+      orders,
+      toggleFavorite,
+      addOrder,
+      updateOrderStatus,
+      adjustEquipmentStock,
+    }),
+    [
+      equipmentList,
+      favoriteIds,
+      orders,
+      toggleFavorite,
+      addOrder,
+      updateOrderStatus,
+      adjustEquipmentStock,
+    ],
+  );
+
+  return (
+    <HikeRentContext.Provider value={value}>
+      {children}
+    </HikeRentContext.Provider>
+  );
 }
 
 export function useHikeRent() {

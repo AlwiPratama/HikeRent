@@ -1,8 +1,8 @@
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { styles } from "@/constants/styles";
 import { PageFooterArt } from "@/components/PageFooterArt";
+import { styles } from "@/constants/styles";
 
 const rentalSteps = [
   {
@@ -48,7 +48,9 @@ export default function HowToRentScreen() {
 
         <View style={styles.infoCard}>
           <Text style={styles.infoEyebrow}>PANDUAN HIKE RENT</Text>
-          <Text style={styles.detailTitle}>Cara menyewa perlengkapan</Text>
+          <Text style={styles.detailTitle}>
+            NOTES: Panduan Sewa Gear HikeRent
+          </Text>
           {rentalSteps.map((step) => (
             <View key={step.id} style={styles.infoStep}>
               <Text style={styles.infoStepTitle}>
