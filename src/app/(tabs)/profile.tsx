@@ -1,28 +1,73 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
+import { AdminBanner } from "@/components/admin/AdminBanner";
 import { PageFooterArt } from "@/components/PageFooterArt";
+import { TokenManagerCard } from "@/components/TokenManagerCard";
+import { useAuth } from "@/context/AuthContext";
 import { useHikeRent } from "@/context/HikeRentContext";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { user, role, signOut } = useAuth();
   const { favoriteIds, orders } = useHikeRent();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  const displayName =
+    (typeof user?.user_metadata?.full_name === "string" &&
+      user.user_metadata.full_name.trim()) ||
+    user?.email?.split("@")[0] ||
+    "Pendaki HikeRent";
+  const displayEmail = user?.email ?? "Malang, Jawa Timur";
+  const avatarInitial = displayName.charAt(0).toUpperCase() || "H";
+
+  async function handleSignOut() {
+    if (signingOut) {
+      return;
+    }
+
+    setSignOutError(null);
+    setSigningOut(true);
+
+    try {
+      const { error } = await signOut();
+      if (error) {
+        setSignOutError(error);
+      }
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.content}>
+        <AdminBanner />
         <Text style={styles.eyebrow}>AKUN HIKE RENT</Text>
         <Text style={styles.title}>Profil</Text>
 
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>H</Text>
+            <Text style={styles.avatarText}>{avatarInitial}</Text>
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Pendaki HikeRent</Text>
-            <Text style={styles.profileLocation}>Malang, Jawa Timur</Text>
+            <Text style={styles.profileName}>{displayName}</Text>
+            <Text style={styles.profileLocation}>{displayEmail}</Text>
           </View>
-          <Text style={styles.profileArrow}>›</Text>
+          <View style={styles.verifiedBadge}>
+            <Text style={styles.verifiedBadgeText}>
+              {role === "admin" ? "Admin" : "User Aktif"}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.statsRow}>
@@ -35,6 +80,9 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Permintaan sewa</Text>
           </View>
         </View>
+
+        {/* [SOAL 1] Kartu Persistent Token Manager (simpan, ambil, hapus & tampilkan JWT) */}
+        <TokenManagerCard />
 
         <Text style={styles.sectionTitle}>Bantuan & informasi</Text>
         <View style={styles.linkGroup}>
@@ -73,6 +121,28 @@ export default function ProfileScreen() {
             <Text style={styles.exploreButtonText}>Jelajahi perlengkapan</Text>
           </Pressable>
         </View>
+
+        {signOutError && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{signOutError}</Text>
+          </View>
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={signingOut}
+          onPress={handleSignOut}
+          style={[styles.signOutButton, signingOut && styles.signOutDisabled]}
+        >
+          {signingOut ? (
+            <View style={styles.signOutLoadingRow}>
+              <ActivityIndicator color="#991B1B" size="small" />
+              <Text style={styles.signOutText}>Keluar...</Text>
+            </View>
+          ) : (
+            <Text style={styles.signOutText}>Keluar dari Akun</Text>
+          )}
+        </Pressable>
       </View>
       <PageFooterArt imageUrl="https://6af217ee1310907ad5f8ffd6.imgix.net/sandbox/Untitled%20design%20(4).png" />
     </ScrollView>
@@ -165,10 +235,6 @@ const styles = StyleSheet.create({
     color: "#79837A",
     fontSize: 11,
   },
-  profileArrow: {
-    color: "#79837A",
-    fontSize: 24,
-  },
   statsRow: {
     flexDirection: "row",
     gap: 11,
@@ -257,6 +323,53 @@ const styles = StyleSheet.create({
   exploreButtonText: {
     color: "#203D32",
     fontSize: 10,
+    fontWeight: "800",
+  },
+  verifiedBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "#DCEBCF",
+  },
+  verifiedBadgeText: {
+    color: "#203D32",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  errorBox: {
+    marginTop: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#F3C6C6",
+    borderRadius: 10,
+    backgroundColor: "#FEF2F2",
+  },
+  errorText: {
+    color: "#991B1B",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  signOutButton: {
+    marginTop: 14,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#E8C5C5",
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+  },
+  signOutDisabled: {
+    opacity: 0.65,
+  },
+  signOutLoadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  signOutText: {
+    color: "#991B1B",
+    fontSize: 13,
     fontWeight: "800",
   },
 });

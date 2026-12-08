@@ -30,6 +30,13 @@
           "image": "./assets/images/Logo Aplikasi.png",
           "imageWidth": 180
         }
+      ],
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan HikeRent mengakses lokasi Anda untuk mendeteksi koordinat GPS dan jarak ke Basecamp Malang."
+        }
       ]
     ],
     "experiments": {
