@@ -129,6 +129,42 @@ export default function AdminDashboardScreen() {
 
           <Pressable
             accessibilityRole="button"
+            onPress={() => router.push("/battery")}
+            style={styles.quickCard}
+          >
+            <Text style={styles.quickBadge}>DEVICE ACCESS · EXPO-BATTERY</Text>
+            <Text style={styles.quickTitle}>Monitor Baterai</Text>
+            <Text style={styles.quickDesc}>
+              Pantau persentase baterai, status charger, &amp; hemat daya.
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/notifications")}
+            style={styles.quickCard}
+          >
+            <Text style={styles.quickBadge}>MODUL 6 · PUSH NOTIFICATION</Text>
+            <Text style={styles.quickTitle}>Pusat Notifikasi</Text>
+            <Text style={styles.quickDesc}>
+              Uji notifikasi lokal, ExponentPushToken, &amp; push jarak jauh.
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/promo-alert")}
+            style={styles.quickCard}
+          >
+            <Text style={styles.quickBadge}>MODUL 6 · DEEP-LINK</Text>
+            <Text style={styles.quickTitle}>Promo &amp; Antrean</Text>
+            <Text style={styles.quickDesc}>
+              Uji payload promo notifikasi &amp; batalkan jadwal per item.
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
             onPress={() => router.push("/notes")}
             style={styles.quickCard}
           >

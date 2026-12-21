@@ -123,6 +123,45 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        <View style={[styles.deviceToolsRow, { marginTop: 10 }]}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/battery")}
+            style={styles.deviceToolCard}
+          >
+            <Text style={styles.deviceToolBadge}>EXPO-BATTERY</Text>
+            <Text style={styles.deviceToolTitle}>Monitor Daya</Text>
+            <Text style={styles.deviceToolDesc}>
+              Cek level baterai, status charger, &amp; hemat daya real-time.
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/notifications")}
+            style={styles.deviceToolCard}
+          >
+            <Text style={styles.deviceToolBadge}>MODUL 6 · PUSH</Text>
+            <Text style={styles.deviceToolTitle}>Pusat Notifikasi</Text>
+            <Text style={styles.deviceToolDesc}>
+              Pengingat lokal, Push Token, &amp; perutean notifikasi otomatis.
+            </Text>
+          </Pressable>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push("/promo-alert")}
+          style={[styles.deviceToolCard, { marginTop: 10 }]}
+        >
+          <Text style={styles.deviceToolBadge}>MODUL 6 · DEEP-LINK TARGET</Text>
+          <Text style={styles.deviceToolTitle}>Promo &amp; Antrean Pengingat</Text>
+          <Text style={styles.deviceToolDesc}>
+            Lihat kode promo dari payload notifikasi &amp; kelola daftar
+            pengingat terjadwal per item.
+          </Text>
+        </Pressable>
+
         <View style={styles.sectionHeader}>
           <View>
             <Text style={styles.sectionEyebrow}>PILIH SESUAI RENCANA</Text>

@@ -56,9 +56,9 @@ function calculateDistanceKm(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return earthRadiusKm * c;
@@ -92,6 +92,7 @@ export default function TrailLocationScreen() {
   const watchSubscriptionRef = useRef<Location.LocationSubscription | null>(
     null,
   );
+  //  buat 1 halaman baru dengan memakai expo selain di module dan yang sudah ada di project saya yaitu expo sensors
 
   // 2.2 LIFECYCLE CLEANUP SECTION
   // Pastikan pelacakan GPS dihentikan saat pengguna keluar dari halaman ini
@@ -221,11 +222,11 @@ export default function TrailLocationScreen() {
 
   const distanceToBasecampKm = location
     ? calculateDistanceKm(
-        location.coords.latitude,
-        location.coords.longitude,
-        BASECAMP_MALANG.latitude,
-        BASECAMP_MALANG.longitude,
-      )
+      location.coords.latitude,
+      location.coords.longitude,
+      BASECAMP_MALANG.latitude,
+      BASECAMP_MALANG.longitude,
+    )
     : null;
 
   // 2.4 MAIN RENDER SECTION

@@ -11,6 +11,7 @@ import {
   equipment as initialEquipment,
   type EquipmentItem,
 } from "@/constants/equipment";
+import { sendInstantNotification } from "@/lib/notificationService";
 
 export type OrderStatus =
   | "Menunggu konfirmasi"
@@ -55,9 +56,10 @@ export function HikeRentProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addOrder = useCallback((item: EquipmentItem, quantity: number) => {
+    const orderId = Date.now();
     setOrders((current) => [
       {
-        id: Date.now(),
+        id: orderId,
         equipmentId: item.id,
         name: item.name,
         quantity,
@@ -67,6 +69,16 @@ export function HikeRentProvider({ children }: { children: ReactNode }) {
       },
       ...current,
     ]);
+
+    // [MODUL 6] Kirim notifikasi lokal konfirmasi pesanan otomatis dengan payload rute ke Pesanan
+    void sendInstantNotification({
+      title: "Pesanan HikeRent Dibuat!",
+      body: `${item.name} (${quantity} unit) menunggu konfirmasi Basecamp. Ketuk untuk lihat pesanan.`,
+      data: {
+        screen: "/(tabs)/orders",
+        orderId: String(orderId),
+      },
+    });
   }, []);
 
   const updateOrderStatus = useCallback(

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "327580520993",
+    "project_id": "hikerent-b5a5c",
+    "storage_bucket": "hikerent-b5a5c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:327580520993:android:3bb08f310b85bb27fac960",
+        "android_client_info": {
+          "package_name": "com.hikerent.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsIbyaodHnv3xwpWakvAVbT6pSGuZpeGU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
