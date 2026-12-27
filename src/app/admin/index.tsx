@@ -1,7 +1,19 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminStatCard } from "@/components/admin/AdminStatCard";
+import { BrandWordmark } from "@/components/BrandWordmark";
+import { GradientBackdrop } from "@/components/GradientBackdrop";
+import { ADMIN_HQ, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useHikeRent } from "@/context/HikeRentContext";
 
@@ -17,6 +29,7 @@ function formatCompactRupiah(amount: number): string {
 
 export default function AdminDashboardScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { displayName, user } = useAuth();
   const { equipmentList, orders } = useHikeRent();
 
@@ -30,169 +43,190 @@ export default function AdminDashboardScreen() {
     .reduce((acc, order) => acc + order.totalPerDay, 0);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.content}>
-        {/* Executive Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>HIKE RENT HQ · PANEL ADMIN</Text>
-            <Text style={styles.title}>Halo, {displayName}</Text>
-            <Text style={styles.subtitle}>
-              {user?.email ?? "admin@hikerent.id"} · Akses Penuh Sistem
-            </Text>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Executive Obsidian-Gold Curved Header */}
+      <View
+        style={[
+          styles.heroHeader,
+          { paddingTop: Math.max(insets.top + 14, 52) },
+        ]}
+      >
+        <GradientBackdrop source={BRAND_ASSETS.gradAdminObsidian} />
+        <View style={styles.heroInner}>
+          <View style={styles.topRow}>
+            <BrandWordmark
+              size="sm"
+              subtitle="COMMAND PORTAL · MALANG"
+              variant="admin"
+            />
+            <View style={styles.rolePill}>
+              <Ionicons
+                color={ADMIN_HQ.goldBright}
+                name="shield-checkmark"
+                size={12}
+              />
+              <Text style={styles.rolePillText}>ADMIN</Text>
+            </View>
           </View>
-          <View style={styles.rolePill}>
-            <Text style={styles.rolePillText}>ADMIN</Text>
+
+          <View style={styles.commanderBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.eyebrow}>EXECUTIVE DASHBOARD</Text>
+              <Text style={styles.title}>
+                Halo, <Text style={styles.titleGold}>{displayName}</Text>
+              </Text>
+              <Text numberOfLines={1} style={styles.subtitle}>
+                {user?.email ?? "admin@hikerent.id"} · Akses Penuh Sistem
+              </Text>
+            </View>
+            <View style={styles.mascotBadge}>
+              <Image
+                accessibilityLabel="Maskot Commander Admin"
+                resizeMode="contain"
+                source={BRAND_ASSETS.lionAdmin}
+                style={styles.mascotImg}
+              />
+            </View>
           </View>
         </View>
+      </View>
 
+      <View style={styles.content}>
         {/* Highlight Banner: Switch ke Tampilan User */}
         <View style={styles.previewCard}>
           <View style={styles.previewTop}>
-            <Text style={styles.previewEyebrow}>HAK AKSES SUPER ADMIN</Text>
+            <Text style={styles.previewEyebrow}>✦ HAK AKSES SUPER ADMIN</Text>
             <View style={styles.accessBadge}>
               <Text style={styles.accessBadgeText}>FULL ACCESS</Text>
             </View>
           </View>
           <Text style={styles.previewTitle}>
-            Pantau Halaman User &amp; Semua Modul
+            Tinjau Tampilan Aplikasi Pendaki
           </Text>
           <Text style={styles.previewDesc}>
-            Sebagai Admin, Anda dapat membuka seluruh halaman User (Beranda,
-            Katalog, Favorit, Pesanan, Profil) serta alat Modul 4 &amp; 5,
-            sementara User biasa tidak bisa membuka Panel Admin ini.
+            Admin dapat membuka seluruh halaman User (Beranda, Katalog 24 Gear,
+            Favorit, Pesanan, Profil) serta alat navigasi outdoor, sementara
+            User biasa terblokir dari Panel Admin HQ ini.
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/(tabs)")}
             style={styles.previewButton}
           >
+            <Ionicons color={ADMIN_HQ.obsidian} name="eye" size={17} />
             <Text style={styles.previewButtonText}>
-              Buka Tampilan User (Beranda) ›
+              Buka Tampilan User (Beranda)
             </Text>
+            <Ionicons color={ADMIN_HQ.obsidian} name="arrow-forward" size={15} />
           </Pressable>
         </View>
 
-        {/* KPI Metric Grid */}
+        {/* KPI Metric Grid (2x2) */}
         <Text style={styles.sectionTitle}>Ringkasan Basecamp</Text>
         <View style={styles.statsGrid}>
-          <AdminStatCard
-            accent="gold"
-            caption={`${pendingOrders} menunggu konfirmasi`}
-            label="Pesanan Masuk"
-            value={String(orders.length)}
-          />
-          <AdminStatCard
-            accent="lime"
-            caption="Estimasi sewa aktif / hari"
-            label="Potensi Omzet"
-            value={formatCompactRupiah(totalRevenue)}
-          />
-          <AdminStatCard
-            caption={`Dari ${equipmentList.length} jenis gear`}
-            label="Gear Tersedia"
-            value={String(availableItems)}
-          />
-          <AdminStatCard
-            caption="Unit siap di Basecamp"
-            label="Total Stok"
-            value={String(totalStock)}
-          />
+          <View style={styles.gridRow}>
+            <AdminStatCard
+              accent="gold"
+              caption={`${pendingOrders} menunggu konfirmasi`}
+              icon="clipboard"
+              label="Pesanan Masuk"
+              value={String(orders.length)}
+            />
+            <AdminStatCard
+              accent="lime"
+              caption="Estimasi sewa aktif / hari"
+              icon="cash"
+              label="Potensi Omzet"
+              value={formatCompactRupiah(totalRevenue)}
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <AdminStatCard
+              accent="sky"
+              caption={`Dari ${equipmentList.length} jenis gear`}
+              icon="cube"
+              label="Gear Tersedia"
+              value={String(availableItems)}
+            />
+            <AdminStatCard
+              accent="neutral"
+              caption="Unit siap di Basecamp"
+              icon="layers"
+              label="Total Stok"
+              value={String(totalStock)}
+            />
+          </View>
         </View>
 
-        {/* Akses Cepat Modul 4 & 5 */}
-        <Text style={styles.sectionTitle}>Akses Cepat Modul 4 &amp; 5</Text>
+        {/* Akses Cepat Perangkat & Operasional (3x2) */}
+        <Text style={styles.sectionTitle}>Pusat Komando Basecamp</Text>
         <View style={styles.quickGrid}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/trail-location")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>MODUL 5 · EXPO-LOCATION</Text>
-            <Text style={styles.quickTitle}>GPS &amp; Basecamp</Text>
-            <Text style={styles.quickDesc}>
-              Pantau koordinat GPS, elevasi, &amp; jarak Basecamp Malang.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/compass")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>MODUL 5 · EXPO-SENSORS</Text>
-            <Text style={styles.quickTitle}>Kompas Magnetometer</Text>
-            <Text style={styles.quickDesc}>
-              Uji sensor arah mata angin &amp; deteksi medan magnet μT.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/battery")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>DEVICE ACCESS · EXPO-BATTERY</Text>
-            <Text style={styles.quickTitle}>Monitor Baterai</Text>
-            <Text style={styles.quickDesc}>
-              Pantau persentase baterai, status charger, &amp; hemat daya.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/notifications")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>MODUL 6 · PUSH NOTIFICATION</Text>
-            <Text style={styles.quickTitle}>Pusat Notifikasi</Text>
-            <Text style={styles.quickDesc}>
-              Uji notifikasi lokal, ExponentPushToken, &amp; push jarak jauh.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/promo-alert")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>MODUL 6 · DEEP-LINK</Text>
-            <Text style={styles.quickTitle}>Promo &amp; Antrean</Text>
-            <Text style={styles.quickDesc}>
-              Uji payload promo notifikasi &amp; batalkan jadwal per item.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/notes")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>MODUL 4 · SUPABASE DB</Text>
-            <Text style={styles.quickTitle}>Catatan Basecamp</Text>
-            <Text style={styles.quickDesc}>
-              Simpan catatan operasional langsung ke tabel notes cloud.
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/admin/orders")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickBadge}>KELOLA SEWA</Text>
-            <Text style={styles.quickTitle}>Validasi Pesanan</Text>
-            <Text style={styles.quickDesc}>
-              Setujui, selesaikan, atau tolak permintaan sewa pendaki.
-            </Text>
-          </Pressable>
+          <View style={styles.gridRow}>
+            <QuickCmdCard
+              badge="NAVIGASI GPS"
+              desc="Koordinat GPS, elevasi & peta Basecamp."
+              icon="location"
+              iconColor="#38BDF8"
+              onPress={() => router.push("/trail-location")}
+              title="GPS & Basecamp"
+            />
+            <QuickCmdCard
+              badge="KOMPAS DIGITAL"
+              desc="Sensor Magnetometer 360° & medan μT."
+              icon="compass"
+              iconColor="#C084FC"
+              onPress={() => router.push("/compass")}
+              title="Kompas Digital"
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <QuickCmdCard
+              badge="MONITOR DAYA"
+              desc="Persentase daya, charger & hemat daya."
+              icon="battery-charging"
+              iconColor="#4ADE80"
+              onPress={() => router.push("/battery")}
+              title="Monitor Baterai"
+            />
+            <QuickCmdCard
+              badge="NOTIFIKASI"
+              desc="Notifikasi lokal, Push Token & broadcast."
+              icon="notifications"
+              iconColor={ADMIN_HQ.goldBright}
+              onPress={() => router.push("/notifications")}
+              title="Pusat Notifikasi"
+            />
+          </View>
+          <View style={styles.gridRow}>
+            <QuickCmdCard
+              badge="PROMO & JADWAL"
+              desc="Kelola promo aktif & pengingat harian."
+              icon="megaphone"
+              iconColor="#FB7185"
+              onPress={() => router.push("/promo-alert")}
+              title="Promo & Pengingat"
+            />
+            <QuickCmdCard
+              badge="CATATAN CLOUD"
+              desc="Tulis catatan operasional Basecamp."
+              icon="document-text"
+              iconColor="#BEF264"
+              onPress={() => router.push("/notes")}
+              title="Catatan Basecamp"
+            />
+          </View>
         </View>
 
         {/* Pesanan Terbaru */}
         <View style={styles.recentHeader}>
-          <Text style={styles.sectionTitleNoMargin}>Aktivitas Pesanan Terbaru</Text>
+          <Text style={styles.sectionTitleNoMargin}>
+            Aktivitas Pesanan Terbaru
+          </Text>
           <Pressable onPress={() => router.push("/admin/orders")}>
-            <Text style={styles.linkGold}>Lihat semua ›</Text>
+            <Text style={styles.linkGold}>Kelola semua ›</Text>
           </Pressable>
         </View>
 
@@ -200,25 +234,29 @@ export default function AdminDashboardScreen() {
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>Belum ada pesanan masuk</Text>
             <Text style={styles.emptyDesc}>
-              Buka Tampilan User untuk mencoba membuat pesanan sewa, lalu kelola
-              statusnya langsung dari Panel Admin ini.
+              Buka Tampilan User untuk membuat contoh pesanan sewa, lalu setujui
+              atau ubah statusnya langsung di Panel Admin HQ ini.
             </Text>
           </View>
         ) : (
           <View style={styles.recentList}>
-            {orders.slice(0, 3).map((order) => (
-              <View key={order.id} style={styles.recentItem}>
+            {orders.slice(0, 4).map((order) => (
+              <Pressable
+                key={order.id}
+                onPress={() => router.push("/admin/orders")}
+                style={styles.recentItem}
+              >
                 <View style={styles.recentCopy}>
                   <Text style={styles.recentName}>{order.name}</Text>
                   <Text style={styles.recentMeta}>
-                    {order.quantity} unit · Rp
-                    {order.totalPerDay.toLocaleString("id-ID")}/hari
+                    {order.renterName || "Pendaki"} · {order.pickupDateLabel || "-"} ·{" "}
+                    {order.quantity} unit ({order.durationDays || 1} hr)
                   </Text>
                 </View>
                 <View style={styles.statusChip}>
                   <Text style={styles.statusChipText}>{order.status}</Text>
                 </View>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
@@ -227,66 +265,137 @@ export default function AdminDashboardScreen() {
   );
 }
 
+function QuickCmdCard({
+  badge,
+  title,
+  desc,
+  icon,
+  iconColor,
+  onPress,
+}: {
+  badge: string;
+  title: string;
+  desc: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.quickCard}
+    >
+      <View style={styles.quickIconRow}>
+        <Ionicons color={iconColor} name={icon} size={18} />
+        <Text style={styles.quickBadge}>{badge}</Text>
+      </View>
+      <Text style={styles.quickTitle}>{title}</Text>
+      <Text style={styles.quickDesc}>{desc}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    alignItems: "center",
+    paddingBottom: 112,
+    backgroundColor: ADMIN_HQ.obsidian,
+  },
+  heroHeader: {
+    overflow: "hidden",
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    paddingTop: 56,
+    paddingBottom: 24,
     paddingHorizontal: 18,
-    paddingTop: 50,
-    paddingBottom: 32,
-    backgroundColor: "#0F1A16",
+    backgroundColor: ADMIN_HQ.pineDark,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(245, 158, 11, 0.32)",
+  },
+  heroInner: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  rolePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(245, 158, 11, 0.18)",
+    borderWidth: 1,
+    borderColor: ADMIN_HQ.gold,
+  },
+  rolePillText: {
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 10,
+    letterSpacing: 0.8,
+  },
+  commanderBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  eyebrow: {
+    color: ADMIN_HQ.goldText,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 1,
+  },
+  title: {
+    marginTop: 3,
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 24,
+  },
+  titleGold: {
+    color: ADMIN_HQ.goldBright,
+  },
+  subtitle: {
+    marginTop: 3,
+    color: "#A7C4B6",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 12,
+  },
+  mascotBadge: {
+    width: 78,
+    height: 78,
+    borderRadius: 20,
+    backgroundColor: "rgba(6, 27, 20, 0.65)",
+    borderWidth: 1.5,
+    borderColor: ADMIN_HQ.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  mascotImg: {
+    width: 74,
+    height: 74,
   },
   content: {
     width: "100%",
     maxWidth: 760,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  headerCopy: {
-    flex: 1,
-  },
-  eyebrow: {
-    color: "#E8B86D",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.9,
-  },
-  title: {
-    marginTop: 4,
-    color: "#FFFFFF",
-    fontSize: 25,
-    fontWeight: "800",
-  },
-  subtitle: {
-    marginTop: 4,
-    color: "#94ABA0",
-    fontSize: 12,
-  },
-  rolePill: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "rgba(232, 184, 109, 0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(232, 184, 109, 0.5)",
-  },
-  rolePillText: {
-    color: "#E8B86D",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    alignSelf: "center",
+    paddingHorizontal: 18,
   },
   previewCard: {
     marginTop: 18,
     padding: 18,
-    borderRadius: 18,
-    backgroundColor: "#172721",
-    borderWidth: 1,
-    borderColor: "#E8B86D",
+    borderRadius: 22,
+    backgroundColor: ADMIN_HQ.pineDark,
+    borderWidth: 1.2,
+    borderColor: ADMIN_HQ.gold,
   },
   previewTop: {
     flexDirection: "row",
@@ -294,94 +403,103 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   previewEyebrow: {
-    color: "#D4EEAA",
-    fontSize: 9,
-    fontWeight: "800",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 9.5,
     letterSpacing: 0.8,
   },
   accessBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
-    backgroundColor: "rgba(212, 238, 170, 0.16)",
+    backgroundColor: "rgba(190, 242, 100, 0.18)",
   },
   accessBadgeText: {
-    color: "#D4EEAA",
+    color: "#BEF264",
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 9,
-    fontWeight: "800",
   },
   previewTitle: {
     marginTop: 8,
     color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 18,
   },
   previewDesc: {
     marginTop: 6,
-    color: "#B4C6BC",
+    color: "#B4D1C3",
+    fontFamily: FONTS.adminBodyMedium,
     fontSize: 12,
     lineHeight: 18,
   },
   previewButton: {
     marginTop: 14,
-    minHeight: 44,
+    minHeight: 46,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "#E8B86D",
+    gap: 8,
+    borderRadius: 13,
+    backgroundColor: ADMIN_HQ.gold,
   },
   previewButtonText: {
-    color: "#0F1A16",
-    fontSize: 13,
-    fontWeight: "800",
+    color: ADMIN_HQ.obsidian,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13.5,
   },
   sectionTitle: {
     marginTop: 22,
     marginBottom: 10,
-    color: "#F3F7F4",
-    fontSize: 15,
-    fontWeight: "800",
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 17,
   },
   sectionTitleNoMargin: {
-    color: "#F3F7F4",
-    fontSize: 15,
-    fontWeight: "800",
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 17,
   },
   statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: 10,
   },
   quickGrid: {
+    gap: 10,
+  },
+  gridRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: 10,
   },
   quickCard: {
-    width: "48%",
-    flexGrow: 1,
+    flex: 1,
     padding: 14,
-    borderRadius: 15,
-    backgroundColor: "#172721",
+    borderRadius: 18,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
+  },
+  quickIconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   quickBadge: {
-    color: "#E8B86D",
+    flex: 1,
+    color: ADMIN_HQ.goldText,
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 8.5,
-    fontWeight: "800",
     letterSpacing: 0.6,
   },
   quickTitle: {
-    marginTop: 5,
+    marginTop: 7,
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplaySemi,
+    fontSize: 14,
   },
   quickDesc: {
     marginTop: 4,
-    color: "#94ABA0",
-    fontSize: 10.5,
+    color: "#96B5A7",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 11,
     lineHeight: 15,
   },
   recentHeader: {
@@ -392,37 +510,38 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   linkGold: {
-    color: "#E8B86D",
-    fontSize: 11,
-    fontWeight: "800",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 12,
   },
   emptyCard: {
-    padding: 16,
-    borderRadius: 15,
-    backgroundColor: "#172721",
+    padding: 18,
+    borderRadius: 18,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
   },
   emptyTitle: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplaySemi,
+    fontSize: 14.5,
   },
   emptyDesc: {
     marginTop: 5,
-    color: "#94ABA0",
-    fontSize: 11.5,
-    lineHeight: 17,
+    color: "#96B5A7",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 12,
+    lineHeight: 18,
   },
   recentList: {
-    gap: 8,
+    gap: 9,
   },
   recentItem: {
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: "#172721",
+    borderRadius: 16,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -433,23 +552,24 @@ const styles = StyleSheet.create({
   },
   recentName: {
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13.5,
   },
   recentMeta: {
     marginTop: 3,
-    color: "#94ABA0",
-    fontSize: 11,
+    color: "#96B5A7",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 11.5,
   },
   statusChip: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "rgba(212, 238, 170, 0.14)",
+    backgroundColor: "rgba(245, 158, 11, 0.2)",
   },
   statusChipText: {
-    color: "#D4EEAA",
-    fontSize: 9.5,
-    fontWeight: "800",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 10,
   },
 });

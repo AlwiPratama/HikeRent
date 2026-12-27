@@ -33,12 +33,17 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-// Koordinat Basecamp HikeRent Malang (patokan titik ambil perlengkapan)
+import { BasecampMapCard } from "@/components/BasecampMapCard";
+import { BASECAMP_LOCATION } from "@/constants/basecamp";
+import { AURORA, FONTS } from "@/constants/theme";
+
+// Koordinat resmi Basecamp HikeRent Malang (patokan titik ambil perlengkapan)
 const BASECAMP_MALANG = {
-  name: "Basecamp HikeRent Malang",
-  latitude: -7.9666,
-  longitude: 112.6326,
+  name: BASECAMP_LOCATION.name,
+  latitude: BASECAMP_LOCATION.latitude,
+  longitude: BASECAMP_LOCATION.longitude,
 };
 
 // 1.2 HELPER FUNCTIONS (HAVERSINE DISTANCE)
@@ -77,6 +82,7 @@ function getPickupRecommendation(distanceKm: number): string {
 // 1.3 EXPORT DEFAULT FUNCTION
 export default function TrailLocationScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   // 2.1 STATE & REF SECTION
   const [location, setLocation] = useState<Location.LocationObject | null>(
@@ -231,7 +237,15 @@ export default function TrailLocationScreen() {
 
   // 2.4 MAIN RENDER SECTION
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: Math.max(insets.top + 14, 52),
+          paddingBottom: Math.max(insets.bottom + 28, 40),
+        },
+      ]}
+    >
       <View style={styles.content}>
         {/* 3.1 HEADER & BACK NAVIGATION */}
         <Pressable
@@ -242,12 +256,17 @@ export default function TrailLocationScreen() {
           <Text style={styles.backButtonText}>‹ Kembali</Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>EXPO DEVICE ACCESS · EXPO-LOCATION</Text>
-        <Text style={styles.title}>Lokasi GPS & Basecamp</Text>
+        <Text style={styles.eyebrow}>NAVIGASI GPS · BASECAMP HIKE RENT</Text>
+        <Text style={styles.title}>Lokasi GPS &amp; Basecamp</Text>
         <Text style={styles.subtitle}>
-          Deteksi koordinat GPS pendaki, elevasi (mdpl), serta hitung jarak ke{" "}
-          {BASECAMP_MALANG.name}.
+          Deteksi koordinat GPS pendaki, elevasi (mdpl), serta hitung jarak
+          langsung ke {BASECAMP_MALANG.name}.
         </Text>
+
+        {/* Peta Lokasi Basecamp Langsung + Buka Google Maps */}
+        <View style={{ marginTop: 16 }}>
+          <BasecampMapCard title="Peta Basecamp HikeRent Malang" />
+        </View>
 
         {/* 3.2 ACTION CONTROLS */}
         <View style={styles.actionCard}>
@@ -415,7 +434,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 48,
     paddingBottom: 36,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
   },
   content: {
     width: "100%",
@@ -424,42 +443,51 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   backButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   eyebrow: {
-    color: "#A15A37",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 26,
-    fontWeight: "800",
+    marginTop: 4,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 27,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 6,
-    color: "#66766B",
-    fontSize: 12,
-    lineHeight: 18,
+    marginTop: 5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
   actionCard: {
     marginTop: 18,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
     gap: 10,
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 3,
   },
   statusRow: {
     flexDirection: "row",
@@ -468,61 +496,61 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   statusLabel: {
-    color: "#496B52",
-    fontSize: 12,
-    fontWeight: "700",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 12.5,
   },
   statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   badgeGranted: {
-    backgroundColor: "#DCEBCF",
+    backgroundColor: AURORA.mintSoft,
   },
   badgeDenied: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: AURORA.coralSoft,
   },
   badgeNeutral: {
-    backgroundColor: "#E7EAE1",
+    backgroundColor: AURORA.skySoft,
   },
   statusBadgeText: {
-    color: "#203D32",
-    fontSize: 10,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10.5,
   },
   primaryButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: AURORA.twilight,
+  },
+  primaryButtonText: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
+  },
+  secondaryButton: {
     minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "#203D32",
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  secondaryButton: {
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 11,
-    backgroundColor: "#F9FAF6",
+    borderWidth: 1.2,
+    borderColor: AURORA.sky,
+    borderRadius: 14,
+    backgroundColor: AURORA.skySoft,
   },
   secondaryButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   trackingActiveButton: {
-    borderColor: "#E8C5C5",
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    backgroundColor: AURORA.coralSoft,
   },
   trackingActiveText: {
-    color: "#991B1B",
+    color: AURORA.coral,
   },
   buttonDisabled: {
     opacity: 0.7,
@@ -534,25 +562,25 @@ const styles = StyleSheet.create({
   },
   errorBox: {
     marginTop: 14,
-    padding: 12,
+    padding: 13,
     borderWidth: 1,
-    borderColor: "#F3C6C6",
-    borderRadius: 12,
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    borderRadius: 14,
+    backgroundColor: AURORA.coralSoft,
   },
   errorText: {
-    color: "#991B1B",
+    color: "#9F1239",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "600",
   },
   resultCard: {
     marginTop: 16,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
   },
   resultHeader: {
     flexDirection: "row",
@@ -561,21 +589,21 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardEyebrow: {
-    color: "#A15A37",
+    color: AURORA.campfire,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   livePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "#DCEBCF",
+    backgroundColor: AURORA.mintSoft,
   },
   livePillText: {
-    color: "#203D32",
-    fontSize: 9,
-    fontWeight: "800",
+    color: "#15803D",
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
   },
   metricsGrid: {
     flexDirection: "row",
@@ -585,70 +613,71 @@ const styles = StyleSheet.create({
   metricBox: {
     width: "48%",
     flexGrow: 1,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F3F4EE",
+    padding: 13,
+    borderRadius: 15,
+    backgroundColor: AURORA.skySoft,
   },
   metricLabel: {
-    color: "#66766B",
-    fontSize: 10,
-    fontWeight: "700",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
   },
   metricValue: {
     marginTop: 4,
-    color: "#203D32",
-    fontSize: 15,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 15.5,
   },
   addressBox: {
     marginTop: 10,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F9FAF6",
+    padding: 13,
+    borderRadius: 15,
+    backgroundColor: AURORA.canvas,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
+    borderColor: AURORA.border,
   },
   addressText: {
     marginTop: 4,
-    color: "#203D32",
-    fontSize: 12,
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 12.5,
     lineHeight: 18,
-    fontWeight: "700",
   },
   timestampText: {
     marginTop: 10,
-    color: "#79837A",
-    fontSize: 10,
-    fontWeight: "600",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 10.5,
   },
   basecampCard: {
     marginTop: 14,
-    padding: 18,
-    borderRadius: 16,
-    backgroundColor: "#203D32",
+    padding: 20,
+    borderRadius: 22,
+    backgroundColor: AURORA.twilight,
   },
   basecampEyebrow: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   basecampDistance: {
     marginTop: 6,
-    color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "800",
+    color: "#FDE047",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 32,
   },
   basecampName: {
     marginTop: 4,
-    color: "#D8E3D8",
-    fontSize: 11,
-    fontWeight: "700",
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodyBold,
+    fontSize: 12,
   },
   basecampAdvice: {
     marginTop: 10,
-    color: "#E8F0E6",
-    fontSize: 12,
-    lineHeight: 18,
+    color: "#FFFFFF",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
 });

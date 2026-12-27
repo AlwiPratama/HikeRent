@@ -1,7 +1,20 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { EquipmentCategory } from "@/constants/equipment";
+import { GradientBackdrop } from "@/components/GradientBackdrop";
+import {
+  resolveEquipmentImage,
+  type EquipmentCategory,
+} from "@/constants/equipment";
+import { ADMIN_HQ, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useHikeRent } from "@/context/HikeRentContext";
 
 const CATEGORIES: ("Semua" | EquipmentCategory)[] = [
@@ -17,6 +30,7 @@ const CATEGORIES: ("Semua" | EquipmentCategory)[] = [
 ];
 
 export default function AdminInventoryScreen() {
+  const insets = useSafeAreaInsets();
   const { equipmentList, adjustEquipmentStock } = useHikeRent();
   const [selectedCategory, setSelectedCategory] = useState<
     "Semua" | EquipmentCategory
@@ -28,15 +42,31 @@ export default function AdminInventoryScreen() {
       : equipmentList.filter((item) => item.category === selectedCategory);
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.content}>
-        <Text style={styles.eyebrow}>INVENTARIS BASECAMP · KHUSUS ADMIN</Text>
-        <Text style={styles.title}>Kelola Stok Gear</Text>
-        <Text style={styles.subtitle}>
-          Atur jumlah unit tersedia di Basecamp Malang secara langsung. Status
-          habis/tersedia otomatis diperbarui.
-        </Text>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      showsVerticalScrollIndicator={false}
+    >
+      <View
+        style={[
+          styles.heroHeader,
+          { paddingTop: Math.max(insets.top + 14, 52) },
+        ]}
+      >
+        <GradientBackdrop source={BRAND_ASSETS.gradAdminObsidian} />
+        <View style={styles.heroInner}>
+          <Text style={styles.eyebrow}>INVENTARIS BASECAMP · HIKE RENT HQ</Text>
+          <Text style={styles.title}>
+            Kelola{" "}
+            <Text style={styles.titleGold}>{equipmentList.length} Gear</Text>
+          </Text>
+          <Text style={styles.subtitle}>
+            Atur stok unit secara langsung — status tersedia/habis otomatis
+            tersinkron ke katalog User.
+          </Text>
+        </View>
+      </View>
 
+      <View style={styles.content}>
         <ScrollView
           contentContainerStyle={styles.filterRow}
           horizontal
@@ -67,6 +97,13 @@ export default function AdminInventoryScreen() {
         <View style={styles.list}>
           {filteredItems.map((item) => (
             <View key={item.id} style={styles.itemCard}>
+              <Image
+                accessibilityLabel={item.name}
+                resizeMode="cover"
+                source={resolveEquipmentImage(item.image)}
+                style={styles.thumb}
+              />
+
               <View style={styles.itemInfo}>
                 <View style={styles.itemTopRow}>
                   <Text style={styles.itemCategory}>
@@ -84,14 +121,16 @@ export default function AdminInventoryScreen() {
                         !item.available && styles.availTextNo,
                       ]}
                     >
-                      {item.available ? "Tersedia" : "Stok Habis"}
+                      {item.available ? "Tersedia" : "Habis"}
                     </Text>
                   </View>
                 </View>
 
-                <Text style={styles.itemName}>{item.name}</Text>
+                <Text numberOfLines={1} style={styles.itemName}>
+                  {item.name}
+                </Text>
                 <Text style={styles.itemPrice}>
-                  Rp{item.pricePerDay.toLocaleString("id-ID")} / hari · ★{" "}
+                  Rp{item.pricePerDay.toLocaleString("id-ID")}/hr · ★{" "}
                   {item.rating}
                 </Text>
               </View>
@@ -127,72 +166,96 @@ export default function AdminInventoryScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingTop: 50,
-    paddingBottom: 32,
-    backgroundColor: "#0F1A16",
+    paddingBottom: 112,
+    backgroundColor: ADMIN_HQ.obsidian,
   },
-  content: {
+  heroHeader: {
+    overflow: "hidden",
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingTop: 56,
+    paddingBottom: 22,
+    paddingHorizontal: 18,
+    backgroundColor: ADMIN_HQ.pineDark,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(245, 158, 11, 0.3)",
+  },
+  heroInner: {
     width: "100%",
     maxWidth: 760,
+    alignSelf: "center",
   },
   eyebrow: {
-    color: "#E8B86D",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.9,
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 1,
   },
   title: {
     marginTop: 4,
     color: "#FFFFFF",
-    fontSize: 25,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 26,
+  },
+  titleGold: {
+    color: ADMIN_HQ.goldBright,
   },
   subtitle: {
     marginTop: 5,
-    color: "#94ABA0",
-    fontSize: 12,
+    color: "#A7C4B6",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 12.5,
     lineHeight: 18,
+  },
+  content: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    paddingHorizontal: 18,
   },
   filterRow: {
     gap: 8,
-    paddingVertical: 14,
+    paddingVertical: 15,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#243A31",
-    backgroundColor: "#172721",
+    borderColor: ADMIN_HQ.pineBorder,
+    backgroundColor: ADMIN_HQ.pineDark,
   },
   filterChipActive: {
-    borderColor: "#D4EEAA",
-    backgroundColor: "#D4EEAA",
+    borderColor: "#BEF264",
+    backgroundColor: "#BEF264",
   },
   filterChipText: {
-    color: "#B4C6BC",
-    fontSize: 11,
-    fontWeight: "700",
+    color: "#B4D1C3",
+    fontFamily: FONTS.adminBodyBold,
+    fontSize: 11.5,
   },
   filterChipTextActive: {
-    color: "#0F1A16",
-    fontWeight: "800",
+    color: ADMIN_HQ.obsidian,
+    fontFamily: FONTS.adminBodyExtra,
   },
   list: {
     gap: 10,
   },
   itemCard: {
-    padding: 15,
-    borderRadius: 15,
-    backgroundColor: "#172721",
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+    gap: 11,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 13,
+    backgroundColor: ADMIN_HQ.pine,
   },
   itemInfo: {
     flex: 1,
@@ -200,13 +263,13 @@ const styles = StyleSheet.create({
   itemTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 7,
   },
   itemCategory: {
-    color: "#E8B86D",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
   },
   availBadge: {
     paddingHorizontal: 7,
@@ -214,72 +277,74 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   availYes: {
-    backgroundColor: "rgba(212, 238, 170, 0.16)",
+    backgroundColor: "rgba(190, 242, 100, 0.18)",
   },
   availNo: {
-    backgroundColor: "rgba(248, 113, 113, 0.2)",
+    backgroundColor: "rgba(244, 63, 94, 0.25)",
   },
   availText: {
-    color: "#D4EEAA",
+    color: "#BEF264",
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 9,
-    fontWeight: "800",
   },
   availTextNo: {
-    color: "#FCA5A5",
+    color: "#FECDD3",
   },
   itemName: {
-    marginTop: 5,
+    marginTop: 4,
     color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13.5,
   },
   itemPrice: {
-    marginTop: 3,
-    color: "#94ABA0",
+    marginTop: 2,
+    color: "#96B5A7",
+    fontFamily: FONTS.adminBodyMedium,
     fontSize: 11,
   },
   stockControl: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   stockBtn: {
-    width: 32,
-    height: 32,
+    width: 30,
+    height: 30,
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#21362E",
+    backgroundColor: ADMIN_HQ.pine,
     borderWidth: 1,
-    borderColor: "#314F44",
+    borderColor: ADMIN_HQ.pineBorder,
   },
   stockBtnText: {
     color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "800",
-    lineHeight: 20,
+    fontSize: 16,
+    fontFamily: FONTS.adminBodyExtra,
+    lineHeight: 19,
   },
   stockBtnPlus: {
-    backgroundColor: "#E8B86D",
-    borderColor: "#E8B86D",
+    backgroundColor: ADMIN_HQ.gold,
+    borderColor: ADMIN_HQ.gold,
   },
   stockBtnPlusText: {
-    color: "#0F1A16",
-    fontSize: 17,
-    fontWeight: "800",
-    lineHeight: 20,
+    color: ADMIN_HQ.obsidian,
+    fontSize: 16,
+    fontFamily: FONTS.adminBodyExtra,
+    lineHeight: 19,
   },
   stockCountBox: {
-    minWidth: 34,
+    minWidth: 30,
     alignItems: "center",
   },
   stockCount: {
     color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
     fontSize: 15,
-    fontWeight: "800",
   },
   stockUnit: {
     color: "#8EA499",
+    fontFamily: FONTS.adminBodyMedium,
     fontSize: 9,
   },
 });

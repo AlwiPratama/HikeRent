@@ -1,15 +1,26 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EquipmentCard } from "@/components/EquipmentCard";
+import { GradientBackdrop } from "@/components/GradientBackdrop";
 import { PageFooterArt } from "@/components/PageFooterArt";
-import { equipment } from "@/constants/equipment";
+import { AURORA, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useHikeRent } from "@/context/HikeRentContext";
 
 export default function FavoritesScreen() {
   const router = useRouter();
-  const { favoriteIds, toggleFavorite } = useHikeRent();
-  const favoriteItems = equipment.filter((item) =>
+  const insets = useSafeAreaInsets();
+  const { equipmentList, favoriteIds, toggleFavorite } = useHikeRent();
+  const favoriteItems = equipmentList.filter((item) =>
     favoriteIds.includes(item.id),
   );
 
@@ -18,21 +29,45 @@ export default function FavoritesScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.content}>
-        <Text style={styles.eyebrow}>DISIMPAN UNTUK NANTI</Text>
-        <Text style={styles.title}>Gear favorit</Text>
-        <Text style={styles.subtitle}>
-          Gear yang kamu tandai dari katalog dan halaman detail.
-        </Text>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Summit Aurora Header */}
+      <View
+        style={[
+          styles.headerBanner,
+          { paddingTop: Math.max(insets.top + 14, 52) },
+        ]}
+      >
+        <GradientBackdrop source={BRAND_ASSETS.gradHeader} />
+        <View style={styles.headerInner}>
+          <View style={styles.headerRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.eyebrow}>WISHLIST PENDAKIAN</Text>
+              <Text style={styles.title}>
+                Gear <Text style={styles.titleAccent}>Favoritku</Text>
+              </Text>
+              <Text style={styles.subtitle}>
+                Perlengkapan yang kamu tandai untuk rencana trip berikutnya.
+              </Text>
+            </View>
+            <View style={styles.countBadge}>
+              <Ionicons color={AURORA.coral} name="heart" size={18} />
+              <Text style={styles.countText}>{favoriteItems.length}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
 
+      <View style={styles.content}>
         {favoriteItems.length > 0 ? (
           <View style={styles.gearList}>
             {favoriteItems.map((item) => (
               <EquipmentCard
                 key={item.id}
-                item={item}
                 isFavorite
+                item={item}
                 onOpen={() => openEquipment(item.id)}
                 onToggleFavorite={() => toggleFavorite(item.id)}
               />
@@ -40,19 +75,28 @@ export default function FavoritesScreen() {
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <Text style={styles.emptyIcon}>♡</Text>
+            <Image
+              resizeMode="contain"
+              source={BRAND_ASSETS.lionCamp}
+              style={styles.emptyMascot}
+            />
+            <View style={styles.emptyPill}>
+              <Text style={styles.emptyPillText}>BELUM ADA WISHLIST</Text>
             </View>
-            <Text style={styles.emptyTitle}>Belum ada gear favorit</Text>
+            <Text style={styles.emptyTitle}>
+              Simpan Gear Incaranmu di Sini!
+            </Text>
             <Text style={styles.emptyText}>
-              Tekan ikon hati pada gear untuk menyimpannya di sini.
+              Tekan ikon hati pada katalog 24 gear HikeRent agar gampang dicari
+              saat mau berangkat mendaki.
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push("/explore")}
               style={styles.exploreButton}
             >
-              <Text style={styles.exploreButtonText}>Jelajahi gear</Text>
+              <Ionicons color={AURORA.auroraLime} name="compass" size={17} />
+              <Text style={styles.exploreButtonText}>Jelajahi 24 Gear</Text>
             </Pressable>
           </View>
         )}
@@ -65,81 +109,132 @@ export default function FavoritesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    alignItems: "center",
+    paddingBottom: 124,
+    backgroundColor: AURORA.canvas,
+  },
+  headerBanner: {
+    overflow: "hidden",
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingTop: 56,
+    paddingBottom: 22,
     paddingHorizontal: 18,
-    paddingTop: 24,
-    paddingBottom: 28,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.twilight,
+  },
+  headerInner: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  eyebrow: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 1,
+  },
+  title: {
+    marginTop: 4,
+    color: "#FFFFFF",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 26,
+    letterSpacing: -0.5,
+  },
+  titleAccent: {
+    color: "#FDA4AF",
+    fontFamily: FONTS.adminDisplayBold,
+  },
+  subtitle: {
+    marginTop: 4,
+    color: "#E0F2FE",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  countBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.94)",
+  },
+  countText: {
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 16,
   },
   content: {
     width: "100%",
     maxWidth: 760,
-  },
-  eyebrow: {
-    color: "#A15A37",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
-  },
-  title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 27,
-    fontWeight: "800",
-  },
-  subtitle: {
-    marginTop: 5,
-    color: "#66766B",
-    fontSize: 13,
-    lineHeight: 19,
+    alignSelf: "center",
+    paddingHorizontal: 18,
   },
   gearList: {
-    gap: 13,
-    marginTop: 20,
+    gap: 14,
+    marginTop: 18,
   },
   emptyCard: {
     alignItems: "center",
-    marginTop: 24,
-    padding: 25,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    marginTop: 22,
+    padding: 26,
+    borderRadius: 24,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 32,
-    backgroundColor: "#E8F1E4",
+  emptyMascot: {
+    width: 118,
+    height: 118,
   },
-  emptyIcon: {
-    color: "#28784F",
-    fontSize: 34,
+  emptyPill: {
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: AURORA.coralSoft,
+  },
+  emptyPillText: {
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
   },
   emptyTitle: {
-    marginTop: 14,
-    color: "#203D32",
-    fontSize: 16,
-    fontWeight: "800",
+    marginTop: 10,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 18,
+    textAlign: "center",
   },
   emptyText: {
-    maxWidth: 270,
+    maxWidth: 280,
     marginTop: 6,
-    color: "#66766B",
-    fontSize: 12,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12.5,
     lineHeight: 18,
     textAlign: "center",
   },
   exploreButton: {
     marginTop: 18,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 9,
-    backgroundColor: "#203D32",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: AURORA.twilight,
   },
   exploreButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
 });

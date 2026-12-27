@@ -1,8 +1,41 @@
+import {
+  BricolageGrotesque_600SemiBold,
+  BricolageGrotesque_700Bold,
+  BricolageGrotesque_800ExtraBold,
+} from "@expo-google-fonts/bricolage-grotesque";
+import {
+  Fraunces_600SemiBold,
+  Fraunces_700Bold,
+} from "@expo-google-fonts/fraunces";
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+} from "@expo-google-fonts/nunito";
+import {
+  Urbanist_500Medium,
+  Urbanist_600SemiBold,
+  Urbanist_700Bold,
+  Urbanist_800ExtraBold,
+} from "@expo-google-fonts/urbanist";
+import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { GradientBackdrop } from "@/components/GradientBackdrop";
+import { AURORA, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { HikeRentProvider } from "@/context/HikeRentContext";
 import {
@@ -26,9 +59,30 @@ function RootNavigator() {
   const router = useRouter();
   const handledColdStartIdRef = useRef<string | null>(null);
 
-  // Route Guard berbasis autentikasi & role (Modul 4)
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Fraunces_600SemiBold,
+    Fraunces_700Bold,
+    Urbanist_500Medium,
+    Urbanist_600SemiBold,
+    Urbanist_700Bold,
+    Urbanist_800ExtraBold,
+  });
+
+  const appReady = !isLoading && (fontsLoaded || Boolean(fontError));
+
+  // Route Guard 3 Role (Modul 4):
+  // 1. Belum Login  -> Hanya boleh di /(auth) (dimulai dari Pre-Login Hero Cards /welcome)
+  // 2. Role User    -> Masuk ke /(tabs), DILARANG mengakses /admin
+  // 3. Role Admin   -> Masuk ke /admin, bebas meninjau halaman User juga
   useEffect(() => {
-    if (isLoading) {
+    if (!appReady) {
       return;
     }
 
@@ -37,17 +91,17 @@ function RootNavigator() {
     const inAdminSection = firstSegment === "admin";
 
     if (!session && !inAuthGroup) {
-      router.replace("/(auth)/login");
+      router.replace("/(auth)/welcome");
     } else if (session && inAuthGroup) {
       router.replace(isAdmin ? "/admin" : "/(tabs)");
     } else if (session && inAdminSection && !isAdmin) {
       router.replace("/(tabs)");
     }
-  }, [session, isAdmin, isLoading, segments, router]);
+  }, [session, isAdmin, appReady, segments, router]);
 
   // [MODUL 6] Penerima Pemberitahuan & Perutean Dalam Aplikasi (Foreground, Background, Cold-Start)
   useEffect(() => {
-    if (Platform.OS === "web" || isLoading || !session) {
+    if (Platform.OS === "web" || !appReady || !session) {
       return;
     }
 
@@ -120,13 +174,21 @@ function RootNavigator() {
       receivedSubscription.remove();
       responseSubscription.remove();
     };
-  }, [session, isAdmin, isLoading, router, recordNotificationEvent]);
+  }, [session, isAdmin, appReady, router, recordNotificationEvent]);
 
-  if (isLoading) {
+  if (!appReady) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#203D32" size="large" />
-        <Text style={styles.loadingText}>Memeriksa sesi HikeRent...</Text>
+        <GradientBackdrop source={BRAND_ASSETS.gradPrelogin} />
+        <View style={styles.loadingLogoBox}>
+          <Image
+            resizeMode="contain"
+            source={BRAND_ASSETS.logoCarabiner}
+            style={styles.loadingLogo}
+          />
+        </View>
+        <ActivityIndicator color={AURORA.auroraLime} size="large" />
+        <Text style={styles.loadingText}>Menyiapkan HikeRent Summit Aurora...</Text>
       </View>
     );
   }
@@ -139,7 +201,6 @@ function RootNavigator() {
       <Stack.Screen name="equipment/[id]" />
       <Stack.Screen name="how-to-rent" />
       <Stack.Screen name="about" />
-      <Stack.Screen name="users" />
       <Stack.Screen name="notes" />
       <Stack.Screen name="trail-location" />
       <Stack.Screen name="compass" />
@@ -152,13 +213,16 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <NotificationProvider>
-        <HikeRentProvider>
-          <RootNavigator />
-        </HikeRentProvider>
-      </NotificationProvider>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <AuthProvider>
+        <NotificationProvider>
+          <HikeRentProvider>
+            <RootNavigator />
+          </HikeRentProvider>
+        </NotificationProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -167,12 +231,31 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
-    backgroundColor: "#F3F4EE",
+    gap: 14,
+    backgroundColor: AURORA.twilight,
+  },
+  loadingLogoBox: {
+    width: 78,
+    height: 78,
+    borderRadius: 24,
+    backgroundColor: "#FFFFFF",
+    padding: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  loadingLogo: {
+    width: "100%",
+    height: "100%",
   },
   loadingText: {
-    color: "#203D32",
+    color: "#FFFFFF",
+    fontFamily: FONTS.bodyBold,
     fontSize: 13,
-    fontWeight: "700",
+    letterSpacing: 0.4,
   },
 });

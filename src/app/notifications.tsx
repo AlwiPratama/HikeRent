@@ -1,21 +1,3 @@
-/*
-==================================================
-TABLE OF CONTENTS (MODUL 6 - PUSH NOTIFICATION)
-1.1 IMPORTS & CONSTANTS SECTION
-1.2 EXPORT DEFAULT FUNCTION (NotificationsScreen)
-    2.1 STATE & CONTEXT SECTION
-    2.2 LIFECYCLE SYNC SECTION (SCHEDULED COUNT)
-    2.3 LOCAL & SCHEDULED NOTIFICATION HANDLERS
-    2.4 PUSH TOKEN & REMOTE PUSH HANDLERS
-    2.5 MAIN RENDER SECTION
-        3.1 HEADER & SEGMENTED TAB SWITCHER
-        3.2 TAB 1: LOKAL & TERJADWAL (5%)
-        3.3 TAB 2: PUSH TOKEN & REMOTE CLOUD TEST (5% + 10%)
-        3.4 TAB 3: LOG PENERIMA & PERUTEAN DALAM APLIKASI (10%)
-1.3 STYLESHEET SECTION
-==================================================
-*/
-
 // 1.1 IMPORTS & CONSTANTS SECTION
 import * as Clipboard from "expo-clipboard";
 import * as Device from "expo-device";
@@ -31,7 +13,9 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AURORA, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import {
@@ -63,6 +47,7 @@ const TARGET_ROUTE_OPTIONS: {
 // 1.2 EXPORT DEFAULT FUNCTION
 export default function NotificationsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { isAdmin } = useAuth();
   const {
     expoPushToken,
@@ -147,7 +132,9 @@ export default function NotificationsScreen() {
         return;
       }
 
-      setStatusFeedback(`Notifikasi instan terkirim! (ID: ${id.slice(0, 14)}...)`);
+      setStatusFeedback(
+        `Notifikasi instan terkirim! (ID: ${id.slice(0, 14)}...)`,
+      );
     } catch (error) {
       setErrorFeedback(
         error instanceof Error
@@ -242,7 +229,9 @@ export default function NotificationsScreen() {
   async function handleCancelLastScheduled() {
     resetFeedback();
     if (!lastScheduledId) {
-      setErrorFeedback("Belum ada ID notifikasi terjadwal terakhir untuk dibatalkan.");
+      setErrorFeedback(
+        "Belum ada ID notifikasi terjadwal terakhir untuk dibatalkan.",
+      );
       return;
     }
 
@@ -370,7 +359,15 @@ export default function NotificationsScreen() {
 
   // 2.5 MAIN RENDER SECTION
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: Math.max(insets.top + 14, 52),
+          paddingBottom: Math.max(insets.bottom + 28, 40),
+        },
+      ]}
+    >
       <View style={styles.content}>
         {/* 3.1 HEADER & SEGMENTED TAB SWITCHER */}
         <Pressable
@@ -381,11 +378,11 @@ export default function NotificationsScreen() {
           <Text style={styles.backButtonText}>‹ Kembali</Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>MODUL 6 · EXPO PUSH NOTIFICATIONS</Text>
+        <Text style={styles.eyebrow}>PEMBERITAHUAN &amp; PENGINGAT HIKE RENT</Text>
         <Text style={styles.title}>Pusat Notifikasi</Text>
         <Text style={styles.subtitle}>
-          Kelola pengingat lokal terjadwal, pendaftaran ExponentPushToken, uji
-          push cloud jarak jauh, serta perutean payload otomatis.
+          Kelola pengingat lokal terjadwal, pendaftaran Push Token perangkat,
+          uji pesan push cloud, serta riwayat notifikasi.
         </Text>
 
         <Pressable
@@ -394,7 +391,7 @@ export default function NotificationsScreen() {
           style={styles.promoLinkBtn}
         >
           <Text style={styles.promoLinkText}>
-            Buka Halaman Target Deep-Link &amp; Antrean Pengingat ›
+            Buka Promo &amp; Jadwal Pengingat Harian ›
           </Text>
         </Pressable>
 
@@ -403,7 +400,10 @@ export default function NotificationsScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => setActiveTab("local")}
-            style={[styles.tabBtn, activeTab === "local" && styles.tabBtnActive]}
+            style={[
+              styles.tabBtn,
+              activeTab === "local" && styles.tabBtnActive,
+            ]}
           >
             <Text
               style={[
@@ -617,9 +617,8 @@ export default function NotificationsScreen() {
               </View>
 
               <Text style={styles.darkDesc}>
-                Memvalidasi perangkat fisik (expo-device), membuat saluran
-                Android MAX, meminta izin OS, dan mengambil ExponentPushToken
-                unik dari Expo Push Service.
+                Mengaktifkan saluran notifikasi perangkat, meminta izin OS, dan
+                mendaftarkan Push Token unik agar notifikasi cloud dapat masuk.
               </Text>
 
               <Pressable
@@ -654,7 +653,7 @@ export default function NotificationsScreen() {
                   style={styles.copyTokenBtn}
                 >
                   <Text style={styles.copyTokenBtnText}>
-                    Salin Token (expo-clipboard)
+                    Salin Push Token
                   </Text>
                 </Pressable>
               )}
@@ -747,8 +746,8 @@ export default function NotificationsScreen() {
             </View>
 
             <Text style={styles.cardHint}>
-              Root _layout.tsx mendengarkan kedatangan notifikasi di latar depan,
-              ketukan di latar belakang, serta cold-start dan mengarahkan
+              Root _layout.tsx mendengarkan kedatangan notifikasi di latar
+              depan, ketukan di latar belakang, serta cold-start dan mengarahkan
               aplikasi sesuai data.screen.
             </Text>
 
@@ -812,7 +811,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 48,
     paddingBottom: 36,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
   },
   content: {
     width: "100%",
@@ -821,115 +820,121 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   backButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   eyebrow: {
-    color: "#A15A37",
+    color: AURORA.campfire,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 26,
-    fontWeight: "800",
+    marginTop: 4,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 27,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 6,
-    color: "#66766B",
-    fontSize: 12,
-    lineHeight: 18,
+    marginTop: 5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
   promoLinkBtn: {
     marginTop: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 11,
-    backgroundColor: "#DCEBCF",
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: AURORA.amberSoft,
+    borderWidth: 1,
+    borderColor: "#FCD34D",
     alignItems: "center",
   },
   promoLinkText: {
-    color: "#203D32",
-    fontSize: 12,
-    fontWeight: "800",
+    color: "#B45309",
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
   },
   tabBar: {
     flexDirection: "row",
     gap: 8,
     marginTop: 16,
     padding: 5,
-    borderRadius: 13,
-    backgroundColor: "#E5EAE0",
+    borderRadius: 16,
+    backgroundColor: AURORA.surfaceSubtle,
   },
   tabBtn: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 9,
+    borderRadius: 12,
   },
   tabBtnActive: {
-    backgroundColor: "#203D32",
+    backgroundColor: AURORA.twilight,
   },
   tabBtnText: {
-    color: "#496B52",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 12,
-    fontWeight: "800",
   },
   tabBtnTextActive: {
-    color: "#FFFFFF",
+    color: AURORA.auroraLime,
   },
   errorBox: {
     marginTop: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#F3C6C6",
-    borderRadius: 12,
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    borderRadius: 14,
+    backgroundColor: AURORA.coralSoft,
   },
   errorText: {
-    color: "#991B1B",
+    color: "#9F1239",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "600",
   },
   infoBox: {
     marginTop: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#C8E6C9",
-    borderRadius: 12,
-    backgroundColor: "#EFF7EC",
+    borderColor: "#86EFAC",
+    borderRadius: 14,
+    backgroundColor: AURORA.mintSoft,
   },
   infoText: {
-    color: "#203D32",
+    color: "#166534",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12,
     lineHeight: 18,
-    fontWeight: "600",
   },
   card: {
     marginTop: 14,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 20,
+    backgroundColor: AURORA.white,
     gap: 10,
   },
   darkCard: {
     marginTop: 14,
-    padding: 18,
-    borderRadius: 16,
-    backgroundColor: "#203D32",
+    padding: 20,
+    borderRadius: 22,
+    backgroundColor: AURORA.twilight,
     gap: 10,
   },
   cardHeaderRow: {
@@ -939,48 +944,50 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardEyebrow: {
-    color: "#A15A37",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   darkEyebrow: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   darkDesc: {
-    color: "#D8E3D8",
-    fontSize: 11.5,
-    lineHeight: 17,
+    color: "#E0F2FE",
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
+    lineHeight: 18,
   },
   cardHint: {
-    color: "#66766B",
-    fontSize: 11.5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
     lineHeight: 17,
   },
   countBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "#DCEBCF",
+    backgroundColor: AURORA.skySoft,
   },
   countBadgeText: {
-    color: "#203D32",
-    fontSize: 10,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10.5,
   },
   devicePill: {
     paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "rgba(212, 238, 170, 0.16)",
+    backgroundColor: "rgba(190, 242, 100, 0.2)",
   },
   devicePillText: {
-    color: "#D4EEAA",
-    fontSize: 9,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
   },
   chipWrap: {
     flexDirection: "row",
@@ -988,63 +995,63 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   chip: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "#D7DDD2",
+    borderColor: AURORA.border,
     borderRadius: 999,
-    backgroundColor: "#F9FAF6",
+    backgroundColor: AURORA.canvas,
   },
   chipActive: {
-    borderColor: "#203D32",
-    backgroundColor: "#203D32",
+    borderColor: AURORA.twilight,
+    backgroundColor: AURORA.twilight,
   },
   chipText: {
-    color: "#385943",
-    fontSize: 11,
-    fontWeight: "700",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11.5,
   },
   chipTextActive: {
-    color: "#FFFFFF",
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
   },
   primaryBtn: {
-    minHeight: 45,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "#203D32",
+    borderRadius: 13,
+    backgroundColor: AURORA.twilight,
   },
   primaryBtnText: {
-    color: "#FFFFFF",
-    fontSize: 12.5,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13,
   },
   secondaryBtn: {
-    minHeight: 43,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 11,
-    backgroundColor: "#F9FAF6",
+    borderWidth: 1.2,
+    borderColor: AURORA.border,
+    borderRadius: 13,
+    backgroundColor: AURORA.skySoft,
   },
   secondaryBtnText: {
-    color: "#203D32",
+    color: AURORA.glacier,
+    fontFamily: FONTS.displayBold,
     fontSize: 12.5,
-    fontWeight: "800",
   },
   limeBtn: {
-    minHeight: 45,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "#D4EEAA",
+    borderRadius: 13,
+    backgroundColor: AURORA.auroraLime,
   },
   limeBtnText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   btnDisabled: {
     opacity: 0.6,
@@ -1060,40 +1067,40 @@ const styles = StyleSheet.create({
   },
   dangerOutlineBtn: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E8C5C5",
-    borderRadius: 10,
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    borderRadius: 12,
+    backgroundColor: AURORA.coralSoft,
   },
   dangerBtnText: {
-    color: "#991B1B",
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 12,
-    fontWeight: "800",
   },
   tokenLabel: {
-    color: "#496B52",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
     letterSpacing: 0.5,
   },
   monoValue: {
-    color: "#203D32",
+    color: AURORA.twilight,
     fontSize: 11,
     lineHeight: 16,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   tokenBox: {
-    padding: 12,
-    borderRadius: 11,
-    backgroundColor: "#142720",
+    padding: 13,
+    borderRadius: 13,
+    backgroundColor: AURORA.midnight,
   },
   tokenBoxLabel: {
-    color: "#9FB4A9",
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9,
-    fontWeight: "800",
     letterSpacing: 0.7,
   },
   tokenBoxValue: {
@@ -1104,33 +1111,34 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   copyTokenBtn: {
-    minHeight: 40,
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D4EEAA",
+    borderColor: AURORA.auroraLime,
   },
   copyTokenBtnText: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 12,
-    fontWeight: "800",
   },
   inputLabel: {
-    color: "#496B52",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
     letterSpacing: 0.6,
   },
   input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    paddingHorizontal: 13,
     paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 10,
-    backgroundColor: "#F9FAF6",
-    color: "#203D32",
+    borderWidth: 1.2,
+    borderColor: AURORA.border,
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
+    color: AURORA.ink,
+    fontFamily: FONTS.bodySemi,
     fontSize: 13,
   },
   textArea: {
@@ -1138,54 +1146,57 @@ const styles = StyleSheet.create({
   },
   payloadPreview: {
     marginTop: 4,
-    padding: 12,
-    borderRadius: 11,
-    backgroundColor: "#F3F4EE",
+    padding: 13,
+    borderRadius: 14,
+    backgroundColor: AURORA.canvas,
+    borderWidth: 1,
+    borderColor: AURORA.border,
     gap: 6,
   },
   copyJsonBtn: {
     alignSelf: "flex-start",
     marginTop: 4,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: "#DCEBCF",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: AURORA.skySoft,
   },
   copyJsonBtnText: {
-    color: "#203D32",
-    fontSize: 11,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 11.5,
   },
   clearLink: {
-    color: "#991B1B",
-    fontSize: 11,
-    fontWeight: "800",
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 11.5,
   },
   emptyLogBox: {
-    padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#F3F4EE",
+    padding: 18,
+    borderRadius: 14,
+    backgroundColor: AURORA.canvas,
   },
   emptyLogTitle: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   emptyLogDesc: {
     marginTop: 5,
-    color: "#66766B",
-    fontSize: 11.5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
     lineHeight: 17,
   },
   logList: {
     gap: 10,
   },
   logItem: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F9FAF6",
+    padding: 13,
+    borderRadius: 15,
+    backgroundColor: AURORA.canvas,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
+    borderColor: AURORA.border,
     gap: 4,
   },
   logTop: {
@@ -1194,44 +1205,48 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   sourcePill: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "#DCEBCF",
+    backgroundColor: AURORA.mintSoft,
   },
   pillTap: {
-    backgroundColor: "#FDE68A",
+    backgroundColor: AURORA.amberSoft,
   },
   pillCold: {
-    backgroundColor: "#BFDBFE",
+    backgroundColor: AURORA.skySoft,
   },
   sourcePillText: {
-    color: "#203D32",
-    fontSize: 9,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
   },
   logTime: {
-    color: "#79837A",
-    fontSize: 10,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 10.5,
   },
   logTitle: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   logBody: {
-    color: "#496B52",
-    fontSize: 11.5,
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
     lineHeight: 16,
   },
   routedText: {
-    color: "#28784F",
-    fontSize: 11,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 11.5,
   },
   logDataText: {
-    color: "#66766B",
+    color: AURORA.muted,
     fontSize: 10.5,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
 });
+
+//

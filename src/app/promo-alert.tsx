@@ -1,21 +1,4 @@
-/*
-==================================================
-TABLE OF CONTENTS (MODUL 6 — DEEP-LINK PROMO ALERT & SCHEDULED QUEUE)
-1.1 IMPORTS SECTION
-1.2 EXPORT DEFAULT FUNCTION (PromoAlertScreen)
-    2.1 ROUTE PARAMS & STATE SECTION
-    2.2 LIFECYCLE SYNC (LOAD ALL SCHEDULED NOTIFICATIONS)
-    2.3 ACTION HANDLERS (COPY PROMO, TEST DEEP-LINK, CANCEL PER ITEM)
-    2.4 MAIN RENDER SECTION
-        3.1 HEADER & PAYLOAD SOURCE BADGE
-        3.2 RECEIVED PAYLOAD CARD (promoCode, orderId, discount, message)
-        3.3 TEST DEEP-LINK TRIGGER BUTTON
-        3.4 ACTIVE SCHEDULED NOTIFICATIONS LIST (CANCEL BY ID)
-1.3 STYLESHEET SECTION
-==================================================
-*/
-
-// 1.1 IMPORTS SECTION
+// 1.1 IMPORTS & CONSTANTS SECTION
 import * as Clipboard from "expo-clipboard";
 import type { NotificationRequest } from "expo-notifications";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -26,21 +9,51 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AURORA, FONTS } from "@/constants/theme";
+import { useHikeRent } from "@/context/HikeRentContext";
 import {
+  ANDROID_CHANNEL_ID,
+  DAILY_REMINDER_ID,
+  DEFAULT_DAILY_REMINDER_PREF,
+  PENDING_ORDERS_NOTIF_ID,
+  applyDailyHikingReminder,
   cancelSpecificNotification,
   getAllScheduledNotifications,
-  scheduleDelayedNotification,
+  loadDailyReminderPref,
+  type DailyReminderPref,
+  type NotificationRouteTarget,
 } from "@/lib/notificationService";
+
+const PRESET_TIMES = [
+  { label: "06:00 Pagi", hour: 6, minute: 0 },
+  { label: "07:00 Pagi", hour: 7, minute: 0 },
+  { label: "19:00 Malam", hour: 19, minute: 0 },
+];
+
+const DAILY_ROUTE_TARGETS: {
+  label: string;
+  screen: NotificationRouteTarget;
+}[] = [
+  { label: "GPS Basecamp", screen: "/trail-location" },
+  { label: "Pesanan", screen: "/(tabs)/orders" },
+  { label: "Katalog", screen: "/(tabs)/explore" },
+  { label: "Promo Alert", screen: "/promo-alert" },
+];
 
 // 1.2 EXPORT DEFAULT FUNCTION
 export default function PromoAlertScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { equipmentList, orders, addOrder, updateOrderStatus } = useHikeRent();
 
-  // 2.1 ROUTE PARAMS & STATE SECTION
+  // 2.1 ROUTE PARAMS, CONTEXT & STATE SECTION
   const params = useLocalSearchParams<{
     promoCode?: string;
     orderId?: string;
@@ -58,14 +71,26 @@ export default function PromoAlertScreen() {
   const openedFromNotification =
     params.source === "response" || params.source === "cold-start";
 
+  const [dailyPref, setDailyPref] = useState<DailyReminderPref>(
+    DEFAULT_DAILY_REMINDER_PREF,
+  );
+  const [hourInput, setHourInput] = useState("07");
+  const [minuteInput, setMinuteInput] = useState("00");
+  const [loadingPref, setLoadingPref] = useState(true);
+  const [savingDaily, setSavingDaily] = useState(false);
+
   const [scheduledItems, setScheduledItems] = useState<NotificationRequest[]>(
     [],
   );
   const [loadingQueue, setLoadingQueue] = useState(false);
-  const [triggeringTest, setTriggeringTest] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorFeedback, setErrorFeedback] = useState<string | null>(null);
 
-  // 2.2 LIFECYCLE SYNC
+  const pendingOrders = orders.filter(
+    (order) => order.status === "Menunggu konfirmasi",
+  );
+
+  // 2.2 LIFECYCLE SYNC (MUAT STATUS PERSISTEN & ANTREAN TERJADWAL)
   const refreshScheduledList = useCallback(async () => {
     setLoadingQueue(true);
     try {
@@ -79,15 +104,19 @@ export default function PromoAlertScreen() {
   useEffect(() => {
     let isMounted = true;
 
-    getAllScheduledNotifications()
-      .then((items) => {
-        if (isMounted) {
-          setScheduledItems(items);
+    Promise.all([loadDailyReminderPref(), getAllScheduledNotifications()])
+      .then(([savedPref, items]) => {
+        if (!isMounted) {
+          return;
         }
+        setDailyPref(savedPref);
+        setHourInput(String(savedPref.hour).padStart(2, "0"));
+        setMinuteInput(String(savedPref.minute).padStart(2, "0"));
+        setScheduledItems(items);
       })
-      .catch(() => {
+      .finally(() => {
         if (isMounted) {
-          setScheduledItems([]);
+          setLoadingPref(false);
         }
       });
 
@@ -97,54 +126,124 @@ export default function PromoAlertScreen() {
   }, []);
 
   // 2.3 ACTION HANDLERS
+  async function commitDailyPref(nextPref: DailyReminderPref) {
+    setFeedback(null);
+    setErrorFeedback(null);
+    setSavingDaily(true);
+    try {
+      const result = await applyDailyHikingReminder(nextPref);
+      setDailyPref(nextPref);
+      setHourInput(String(nextPref.hour).padStart(2, "0"));
+      setMinuteInput(String(nextPref.minute).padStart(2, "0"));
+      if (result.ok) {
+        setFeedback(result.message);
+      } else {
+        setErrorFeedback(result.message);
+      }
+      await refreshScheduledList();
+    } catch (error) {
+      setErrorFeedback(
+        error instanceof Error
+          ? error.message
+          : "Gagal memperbarui pengingat harian.",
+      );
+    } finally {
+      setSavingDaily(false);
+    }
+  }
+
+  function handleToggleDailyReminder(nextEnabled: boolean) {
+    void commitDailyPref({ ...dailyPref, enabled: nextEnabled });
+  }
+
+  function handleSelectPresetTime(hour: number, minute: number) {
+    void commitDailyPref({ ...dailyPref, hour, minute });
+  }
+
+  function handleApplyCustomTime() {
+    const parsedHour = Number.parseInt(hourInput, 10);
+    const parsedMinute = Number.parseInt(minuteInput, 10);
+
+    if (
+      Number.isNaN(parsedHour) ||
+      parsedHour < 0 ||
+      parsedHour > 23 ||
+      Number.isNaN(parsedMinute) ||
+      parsedMinute < 0 ||
+      parsedMinute > 59
+    ) {
+      setErrorFeedback("Jam harus 0–23 dan menit harus 0–59.");
+      return;
+    }
+
+    void commitDailyPref({
+      ...dailyPref,
+      hour: parsedHour,
+      minute: parsedMinute,
+      enabled: true,
+    });
+  }
+
+  function handleSelectTargetScreen(screen: NotificationRouteTarget) {
+    void commitDailyPref({ ...dailyPref, targetScreen: screen });
+  }
+
+  function handleSimulatePendingOrder() {
+    setFeedback(null);
+    setErrorFeedback(null);
+    const sampleGear = equipmentList[0];
+    if (!sampleGear) {
+      return;
+    }
+    addOrder(sampleGear, 1);
+    setFeedback(
+      `Pesanan "${sampleGear.name}" ditambahkan. Notifikasi kondisi data (ID: ${PENDING_ORDERS_NOTIF_ID}) otomatis muncul/diperbarui tanpa dobel!`,
+    );
+  }
+
+  function handleResolveAllPendingOrders() {
+    setFeedback(null);
+    setErrorFeedback(null);
+    if (pendingOrders.length === 0) {
+      setErrorFeedback("Tidak ada pesanan pending untuk dikonfirmasi.");
+      return;
+    }
+    for (const order of pendingOrders) {
+      updateOrderStatus(order.id, "Disetujui");
+    }
+    setFeedback(
+      `Semua pesanan disetujui! Kondisi pending = 0, notifikasi (${PENDING_ORDERS_NOTIF_ID}) otomatis dihapus dari tray.`,
+    );
+  }
+
   async function handleCopyPromoCode() {
     await Clipboard.setStringAsync(promoCode);
     setFeedback(`Kode promo "${promoCode}" berhasil disalin ke clipboard!`);
   }
 
-  async function handleTestDeepLinkNotification() {
-    if (triggeringTest) {
-      return;
-    }
-    setFeedback(null);
-    setTriggeringTest(true);
-    try {
-      const id = await scheduleDelayedNotification({
-        title: "Promo Flash HikeRent 45%!",
-        body: "Ketuk notifikasi ini untuk membuka Promo Alert dengan kode SUMMIT45.",
-        seconds: 5,
-        data: {
-          screen: "/promo-alert",
-          promoCode: "SUMMIT45",
-          orderId: "HR-FLASH-45",
-          discount: "45%",
-          message:
-            "Notifikasi deep-link berhasil membawa payload dinamis SUMMIT45 langsung ke layar Promo Alert!",
-        },
-      });
-
-      if (id) {
-        setFeedback(
-          "Notifikasi uji deep-link dijadwalkan untuk 5 detik lagi. Ketuk spanduknya saat muncul!",
-        );
-        await refreshScheduledList();
-      } else {
-        setFeedback("Izin notifikasi belum aktif atau dijalankan di Web.");
-      }
-    } finally {
-      setTriggeringTest(false);
-    }
-  }
-
   async function handleCancelItem(identifier: string) {
     await cancelSpecificNotification(identifier);
-    setFeedback(`Notifikasi terjadwal (${identifier.slice(0, 12)}...) dibatalkan.`);
+    if (identifier === DAILY_REMINDER_ID) {
+      await commitDailyPref({ ...dailyPref, enabled: false });
+      return;
+    }
+    setFeedback(`Notifikasi terjadwal (${identifier}) dibatalkan.`);
     await refreshScheduledList();
   }
 
+  const formattedDailyTime = `${String(dailyPref.hour).padStart(2, "0")}:${String(dailyPref.minute).padStart(2, "0")}`;
+
   // 2.4 MAIN RENDER SECTION
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: Math.max(insets.top + 14, 52),
+          paddingBottom: Math.max(insets.bottom + 28, 40),
+        },
+      ]}
+    >
       <View style={styles.content}>
         {/* 3.1 HEADER & PAYLOAD SOURCE BADGE */}
         <Pressable
@@ -157,24 +256,30 @@ export default function PromoAlertScreen() {
 
         <View style={styles.headerRow}>
           <View style={styles.headerCopy}>
-            <Text style={styles.eyebrow}>MODUL 6 · DEEP-LINK TARGET SCREEN</Text>
-            <Text style={styles.title}>Promo &amp; Pengingat</Text>
+            <Text style={styles.eyebrow}>
+              PROMO &amp; PENGINGAT HIKE RENT
+            </Text>
+            <Text style={styles.title}>Pengingat &amp; Promo</Text>
           </View>
           <View
             style={[
               styles.sourceBadge,
-              openedFromNotification
-                ? styles.badgeNotif
-                : styles.badgeManual,
+              openedFromNotification ? styles.badgeNotif : styles.badgeManual,
             ]}
           >
             <Text style={styles.sourceBadgeText}>
               {openedFromNotification
                 ? `VIA ${params.source?.toUpperCase()}`
-                : "PREVIEW"}
+                : "LOKAL"}
             </Text>
           </View>
         </View>
+
+        {errorFeedback && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{errorFeedback}</Text>
+          </View>
+        )}
 
         {feedback && (
           <View style={styles.feedbackBox}>
@@ -182,7 +287,192 @@ export default function PromoAlertScreen() {
           </View>
         )}
 
-        {/* 3.2 RECEIVED PAYLOAD CARD */}
+        {/* 3.2 PENGINGAT HARIAN TERJADWAL (ON/OFF TERSIMPAN + IDENTIFIER TETAP) */}
+        <View style={styles.card}>
+          <View style={styles.switchHeader}>
+            <View style={styles.switchCopy}>
+              <Text style={styles.cardEyebrow}>
+                1. NOTIFIKASI TERJADWAL HARIAN (TERSIMPAN)
+              </Text>
+              <Text style={styles.cardTitle}>
+                Pengingat Persiapan Pendakian ({formattedDailyTime})
+              </Text>
+              <Text style={styles.cardDesc}>
+                Aktifkan pengingat harian otomatis. Status ON/OFF &amp; jam
+                tersimpan persisten walau aplikasi dimuat ulang.
+              </Text>
+            </View>
+            {loadingPref || savingDaily ? (
+              <ActivityIndicator color="#203D32" size="small" />
+            ) : (
+              <Switch
+                onValueChange={handleToggleDailyReminder}
+                thumbColor={dailyPref.enabled ? "#203D32" : "#F3F4EE"}
+                trackColor={{ false: "#D7DDD2", true: "#B7DF8F" }}
+                value={dailyPref.enabled}
+              />
+            )}
+          </View>
+
+          <View style={styles.idMetaBox}>
+            <Text style={styles.idMetaText}>
+              Channel Android: {ANDROID_CHANNEL_ID}
+            </Text>
+            <Text style={styles.idMetaText}>
+              Identifier Tetap: {DAILY_REMINDER_ID}
+            </Text>
+          </View>
+
+          <Text style={styles.subLabel}>PILIH JAM PENGINGAT CEPAT</Text>
+          <View style={styles.chipWrap}>
+            {PRESET_TIMES.map((preset) => {
+              const selected =
+                dailyPref.hour === preset.hour &&
+                dailyPref.minute === preset.minute;
+              return (
+                <Pressable
+                  key={preset.label}
+                  accessibilityRole="button"
+                  disabled={savingDaily}
+                  onPress={() =>
+                    handleSelectPresetTime(preset.hour, preset.minute)
+                  }
+                  style={[styles.chip, selected && styles.chipActive]}
+                >
+                  <Text
+                    style={[styles.chipText, selected && styles.chipTextActive]}
+                  >
+                    {preset.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={styles.subLabel}>
+            ATUR JAM &amp; MENIT CUSTOM (24 JAM)
+          </Text>
+          <View style={styles.timeInputRow}>
+            <TextInput
+              keyboardType="number-pad"
+              maxLength={2}
+              onChangeText={setHourInput}
+              placeholder="07"
+              placeholderTextColor="#95A097"
+              style={styles.timeInput}
+              value={hourInput}
+            />
+            <Text style={styles.timeColon}>:</Text>
+            <TextInput
+              keyboardType="number-pad"
+              maxLength={2}
+              onChangeText={setMinuteInput}
+              placeholder="00"
+              placeholderTextColor="#95A097"
+              style={styles.timeInput}
+              value={minuteInput}
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={savingDaily}
+              onPress={handleApplyCustomTime}
+              style={[styles.applyTimeBtn, savingDaily && styles.btnDisabled]}
+            >
+              <Text style={styles.applyTimeBtnText}>Simpan &amp; Aktifkan</Text>
+            </Pressable>
+          </View>
+
+          <Text style={styles.subLabel}>
+            HALAMAN TUJUAN SAAT DIKETUK (data.screen)
+          </Text>
+          <View style={styles.chipWrap}>
+            {DAILY_ROUTE_TARGETS.map((item) => {
+              const selected = dailyPref.targetScreen === item.screen;
+              return (
+                <Pressable
+                  key={item.screen}
+                  accessibilityRole="button"
+                  disabled={savingDaily}
+                  onPress={() => handleSelectTargetScreen(item.screen)}
+                  style={[styles.chip, selected && styles.chipActive]}
+                >
+                  <Text
+                    style={[styles.chipText, selected && styles.chipTextActive]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* 3.3 NOTIFIKASI BERBASIS KONDISI DATA (PESANAN MENUNGGU KONFIRMASI) */}
+        <View style={styles.card}>
+          <View style={styles.queueHeader}>
+            <Text style={styles.cardEyebrow}>
+              2. NOTIFIKASI KONDISI DATA &amp; STATUS AKTIF
+            </Text>
+            <View
+              style={[
+                styles.condBadge,
+                pendingOrders.length > 0
+                  ? styles.condBadgeActive
+                  : styles.condBadgeIdle,
+              ]}
+            >
+              <Text style={styles.condBadgeText}>
+                {pendingOrders.length > 0
+                  ? `AKTIF (${pendingOrders.length})`
+                  : "NONAKTIF"}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={styles.cardTitle}>
+            Status Pesanan Sewa Menunggu Konfirmasi
+          </Text>
+          <Text style={styles.cardDesc}>
+            Notifikasi otomatis muncul (sticky) selama ada pesanan HikeRent
+            berstatus &quot;Menunggu konfirmasi&quot;, tidak dobel berkat
+            identifier tetap, mengarah ke halaman Pesanan saat diketuk, dan
+            otomatis hilang dari tray saat semua pesanan selesai dikonfirmasi.
+          </Text>
+
+          <View style={styles.idMetaBox}>
+            <Text style={styles.idMetaText}>
+              Identifier Tetap: {PENDING_ORDERS_NOTIF_ID}
+            </Text>
+            <Text style={styles.idMetaText}>
+              Pesanan Pending Saat Ini: {pendingOrders.length} pesanan · Payload
+              → /(tabs)/orders
+            </Text>
+          </View>
+
+          <View style={styles.promoActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleSimulatePendingOrder}
+              style={styles.primaryHalfBtn}
+            >
+              <Text style={styles.primaryBtnText}>+ Buat Pesanan Pending</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              disabled={pendingOrders.length === 0}
+              onPress={handleResolveAllPendingOrders}
+              style={[
+                styles.secondaryHalfBtn,
+                pendingOrders.length === 0 && styles.btnDisabled,
+              ]}
+            >
+              <Text style={styles.secondaryBtnText}>Konfirmasi Semua</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 3.4 RECEIVED PAYLOAD CARD (DEEP-LINK DATA) */}
         <View style={styles.promoCard}>
           <View style={styles.promoTop}>
             <Text style={styles.promoEyebrow}>DATA PAYLOAD NOTIFIKASI</Text>
@@ -202,7 +492,9 @@ export default function PromoAlertScreen() {
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>SUMBER BUKA</Text>
               <Text style={styles.metaValue}>
-                {openedFromNotification ? "Ketukan Notifikasi" : "Navigasi Biasa"}
+                {openedFromNotification
+                  ? "Ketukan Notifikasi"
+                  : "Navigasi Biasa"}
               </Text>
             </View>
           </View>
@@ -217,46 +509,19 @@ export default function PromoAlertScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push("/(tabs)/explore")}
+              onPress={() => router.push("/(tabs)/orders")}
               style={styles.outlineLightBtn}
             >
-              <Text style={styles.outlineLightBtnText}>Pakai di Katalog ›</Text>
+              <Text style={styles.outlineLightBtnText}>Lihat Pesanan ›</Text>
             </Pressable>
           </View>
         </View>
 
-        {/* 3.3 TEST DEEP-LINK TRIGGER BUTTON */}
-        <View style={styles.card}>
-          <Text style={styles.cardEyebrow}>UJI PERUTEAN PAYLOAD DINAMIS</Text>
-          <Text style={styles.cardDesc}>
-            Tekan tombol di bawah untuk menjadwalkan notifikasi 5 detik dengan
-            payload baru (SUMMIT45 · 45%). Saat diketuk, halaman ini otomatis
-            memperbarui data payload-nya!
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={triggeringTest}
-            onPress={handleTestDeepLinkNotification}
-            style={[
-              styles.primaryBtn,
-              triggeringTest && styles.btnDisabled,
-            ]}
-          >
-            {triggeringTest ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
-            ) : (
-              <Text style={styles.primaryBtnText}>
-                Kirim Notifikasi Deep-Link SUMMIT45 (5 dtk)
-              </Text>
-            )}
-          </Pressable>
-        </View>
-
-        {/* 3.4 ACTIVE SCHEDULED NOTIFICATIONS LIST (CANCEL BY ID) */}
+        {/* 3.5 ACTIVE SCHEDULED NOTIFICATIONS LIST (CANCEL BY ID) */}
         <View style={styles.card}>
           <View style={styles.queueHeader}>
             <Text style={styles.cardEyebrow}>
-              DAFTAR PENGINGAT TERJADWAL ({scheduledItems.length})
+              ANTREAN NOTIFIKASI TERJADWAL ({scheduledItems.length})
             </Text>
             <Pressable onPress={() => void refreshScheduledList()}>
               <Text style={styles.refreshLink}>
@@ -268,7 +533,8 @@ export default function PromoAlertScreen() {
           {scheduledItems.length === 0 ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyText}>
-                Tidak ada notifikasi terjadwal yang sedang menunggu di antrean.
+                Belum ada jadwal aktif. Nyalakan Switch Pengingat Harian di atas
+                untuk melihat identifier tetap terdaftar di sini.
               </Text>
             </View>
           ) : (
@@ -309,7 +575,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 48,
     paddingBottom: 36,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
   },
   content: {
     width: "100%",
@@ -318,15 +584,17 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   backButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   headerRow: {
     flexDirection: "row",
@@ -338,53 +606,232 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   eyebrow: {
-    color: "#A15A37",
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   title: {
     marginTop: 4,
-    color: "#203D32",
-    fontSize: 25,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 26,
+    letterSpacing: -0.5,
   },
   sourceBadge: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 999,
   },
   badgeNotif: {
-    backgroundColor: "#DCEBCF",
+    backgroundColor: AURORA.mintSoft,
   },
   badgeManual: {
-    backgroundColor: "#E7EAE1",
+    backgroundColor: AURORA.skySoft,
   },
   sourceBadgeText: {
-    color: "#203D32",
-    fontSize: 9,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
     letterSpacing: 0.6,
+  },
+  errorBox: {
+    marginTop: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#FDA4AF",
+    borderRadius: 14,
+    backgroundColor: AURORA.coralSoft,
+  },
+  errorText: {
+    color: "#9F1239",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 12,
+    lineHeight: 17,
   },
   feedbackBox: {
     marginTop: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#C8E6C9",
-    borderRadius: 12,
-    backgroundColor: "#EFF7EC",
+    borderColor: "#86EFAC",
+    borderRadius: 14,
+    backgroundColor: AURORA.mintSoft,
   },
   feedbackText: {
-    color: "#203D32",
+    color: "#166534",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12,
     lineHeight: 17,
-    fontWeight: "600",
+  },
+  card: {
+    marginTop: 14,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: AURORA.border,
+    borderRadius: 20,
+    backgroundColor: AURORA.white,
+    gap: 10,
+  },
+  switchHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  switchCopy: {
+    flex: 1,
+  },
+  cardEyebrow: {
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 0.8,
+  },
+  cardTitle: {
+    marginTop: 4,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 15.5,
+  },
+  cardDesc: {
+    marginTop: 3,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  idMetaBox: {
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
+    borderWidth: 1,
+    borderColor: AURORA.border,
+    gap: 3,
+  },
+  idMetaText: {
+    color: AURORA.inkSoft,
+    fontSize: 10.5,
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+  },
+  subLabel: {
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 0.7,
+  },
+  chipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: AURORA.border,
+    borderRadius: 999,
+    backgroundColor: AURORA.canvas,
+  },
+  chipActive: {
+    borderColor: AURORA.twilight,
+    backgroundColor: AURORA.twilight,
+  },
+  chipText: {
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11.5,
+  },
+  chipTextActive: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
+  },
+  timeInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  timeInput: {
+    width: 56,
+    minHeight: 42,
+    textAlign: "center",
+    borderWidth: 1.2,
+    borderColor: AURORA.border,
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 15,
+  },
+  timeColon: {
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 18,
+  },
+  applyTimeBtn: {
+    flex: 1,
+    minHeight: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: AURORA.glacier,
+  },
+  applyTimeBtnText: {
+    color: "#FFFFFF",
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
+  },
+  condBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  condBadgeActive: {
+    backgroundColor: AURORA.amberSoft,
+  },
+  condBadgeIdle: {
+    backgroundColor: AURORA.surfaceSubtle,
+  },
+  condBadgeText: {
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+  },
+  primaryHalfBtn: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    backgroundColor: AURORA.twilight,
+  },
+  primaryBtnText: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
+  },
+  secondaryHalfBtn: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    borderWidth: 1.2,
+    borderColor: AURORA.border,
+    backgroundColor: AURORA.skySoft,
+  },
+  secondaryBtnText: {
+    color: AURORA.glacier,
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
+  },
+  btnDisabled: {
+    opacity: 0.55,
   },
   promoCard: {
-    marginTop: 16,
+    marginTop: 14,
     padding: 20,
-    borderRadius: 18,
-    backgroundColor: "#203D32",
+    borderRadius: 22,
+    backgroundColor: AURORA.twilight,
   },
   promoTop: {
     flexDirection: "row",
@@ -393,124 +840,90 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   promoEyebrow: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   discountPill: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "#E8B86D",
+    backgroundColor: AURORA.campfire,
   },
   discountText: {
-    color: "#0F1A16",
+    color: "#FFFFFF",
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
   },
   promoCode: {
     marginTop: 10,
-    color: "#FFFFFF",
+    color: "#FDE047",
+    fontFamily: FONTS.displayExtra,
     fontSize: 32,
-    fontWeight: "800",
     letterSpacing: 1.5,
   },
   promoMessage: {
     marginTop: 6,
-    color: "#D8E3D8",
+    color: "#E0F2FE",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12.5,
-    lineHeight: 19,
+    lineHeight: 18,
   },
   metaRow: {
-    marginTop: 14,
+    marginTop: 12,
     flexDirection: "row",
     gap: 10,
   },
   metaItem: {
     flex: 1,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: "#152921",
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: AURORA.midnight,
   },
   metaLabel: {
-    color: "#94ABA0",
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9,
-    fontWeight: "800",
     letterSpacing: 0.6,
   },
   metaValue: {
     marginTop: 3,
     color: "#FFFFFF",
+    fontFamily: FONTS.bodyBold,
     fontSize: 12,
-    fontWeight: "700",
   },
   promoActions: {
-    marginTop: 14,
+    marginTop: 12,
     flexDirection: "row",
     gap: 8,
   },
   limeBtn: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#D4EEAA",
+    borderRadius: 13,
+    backgroundColor: AURORA.auroraLime,
   },
   limeBtnText: {
-    color: "#203D32",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
   },
   outlineLightBtn: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: 13,
     borderWidth: 1,
-    borderColor: "#D4EEAA",
+    borderColor: AURORA.auroraLime,
   },
   outlineLightBtnText: {
-    color: "#D4EEAA",
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  card: {
-    marginTop: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
-    gap: 10,
-  },
-  cardEyebrow: {
-    color: "#A15A37",
-    fontSize: 9.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
-  },
-  cardDesc: {
-    color: "#66766B",
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  primaryBtn: {
-    minHeight: 45,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 11,
-    backgroundColor: "#203D32",
-  },
-  btnDisabled: {
-    opacity: 0.65,
-  },
-  primaryBtnText: {
-    color: "#FFFFFF",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
     fontSize: 12.5,
-    fontWeight: "800",
   },
   queueHeader: {
     flexDirection: "row",
@@ -518,28 +931,30 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   refreshLink: {
-    color: "#28784F",
-    fontSize: 11,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 11.5,
   },
   emptyBox: {
-    padding: 14,
-    borderRadius: 11,
-    backgroundColor: "#F3F4EE",
+    padding: 15,
+    borderRadius: 13,
+    backgroundColor: AURORA.canvas,
   },
   emptyText: {
-    color: "#66766B",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
     fontSize: 12,
+    lineHeight: 17,
   },
   queueList: {
     gap: 8,
   },
   queueItem: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F9FAF6",
+    padding: 13,
+    borderRadius: 15,
+    backgroundColor: AURORA.canvas,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
+    borderColor: AURORA.border,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -549,32 +964,33 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   queueTitle: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   queueBody: {
     marginTop: 2,
-    color: "#496B52",
-    fontSize: 11,
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 11.5,
   },
   queueId: {
     marginTop: 4,
-    color: "#79837A",
+    color: AURORA.muted,
     fontSize: 9.5,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   cancelChip: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E8C5C5",
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    backgroundColor: AURORA.coralSoft,
   },
   cancelChipText: {
-    color: "#991B1B",
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 11,
-    fontWeight: "800",
   },
 });

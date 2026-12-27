@@ -1,15 +1,3 @@
-/*
-==================================================
-MODUL 6 — CENTRALIZED NOTIFICATION SERVICE
-1. Foreground Notification Handler Configuration
-2. Local & Scheduled Notifications (Instant, Delayed, Daily, Cancel)
-3. Remote Push Registration (Physical Device Check, Android Channel,
-   Permission Request, ExponentPushToken Acquisition)
-4. Remote Push HTTP Dispatch (Expo Push API)
-5. In-App Notification Payload Route Resolver
-==================================================
-*/
-
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import {
@@ -20,6 +8,7 @@ import {
   cancelAllScheduledNotificationsAsync,
   cancelScheduledNotificationAsync,
   dismissAllNotificationsAsync,
+  dismissNotificationAsync,
   getAllScheduledNotificationsAsync,
   getExpoPushTokenAsync,
   getPermissionsAsync,
@@ -29,10 +18,30 @@ import {
   setNotificationHandler,
   type NotificationRequest,
 } from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 // Gunakan ID channel baru agar Android membuat channel fresh dengan Importance MAX (Heads-Up Banner)
 export const ANDROID_CHANNEL_ID = "hikerent_alerts_v2";
+
+// Identifier tetap agar notifikasi terjadwal TIDAK pernah dobel
+export const DAILY_REMINDER_ID = "hikerent_daily_hiking_reminder";
+export const PENDING_ORDERS_NOTIF_ID = "hikerent_pending_orders_alert";
+const DAILY_REMINDER_PREF_KEY = "hikerent_daily_reminder_pref";
+
+export interface DailyReminderPref {
+  enabled: boolean;
+  hour: number;
+  minute: number;
+  targetScreen: NotificationRouteTarget;
+}
+
+export const DEFAULT_DAILY_REMINDER_PREF: DailyReminderPref = {
+  enabled: false,
+  hour: 7,
+  minute: 0,
+  targetScreen: "/trail-location",
+};
 
 export type NotificationRouteTarget =
   | "/(tabs)"
@@ -315,25 +324,28 @@ export async function scheduleDelayedNotification(params: {
   });
 
   if (Platform.OS === "android" && safeSeconds <= 60) {
-    const timer = setTimeout(() => {
-      pendingAndroidTimers.delete(scheduledId);
-      void (async () => {
-        try {
-          await cancelScheduledNotificationAsync(scheduledId);
-        } catch {
-          // Abaikan jika sudah terpicu oleh AlarmManager
-        }
-        await scheduleNotificationAsync({
-          content: {
-            title: params.title,
-            body: params.body,
-            sound: true,
-            data: payloadData,
-          },
-          trigger: { channelId: ANDROID_CHANNEL_ID },
-        });
-      })();
-    }, safeSeconds * 1000 + 300);
+    const timer = setTimeout(
+      () => {
+        pendingAndroidTimers.delete(scheduledId);
+        void (async () => {
+          try {
+            await cancelScheduledNotificationAsync(scheduledId);
+          } catch {
+            // Abaikan jika sudah terpicu oleh AlarmManager
+          }
+          await scheduleNotificationAsync({
+            content: {
+              title: params.title,
+              body: params.body,
+              sound: true,
+              data: payloadData,
+            },
+            trigger: { channelId: ANDROID_CHANNEL_ID },
+          });
+        })();
+      },
+      safeSeconds * 1000 + 300,
+    );
 
     pendingAndroidTimers.set(scheduledId, timer);
   }
@@ -342,13 +354,14 @@ export async function scheduleDelayedNotification(params: {
 }
 
 /**
- * 4C. Notifikasi Harian Berulang (DAILY — pola Codelab 1 Modul 6).
+ * 4C. Notifikasi Harian Berulang (DAILY — pola Codelab 1 Modul 6) dengan identifier tetap.
  */
 export async function scheduleDailyReminder(params: {
   title: string;
   body: string;
   hour: number;
   minute: number;
+  identifier?: string;
   data?: Record<string, unknown>;
 }): Promise<string | null> {
   const perm = await ensureLocalNotificationPermission();
@@ -356,7 +369,17 @@ export async function scheduleDailyReminder(params: {
     return null;
   }
 
+  const fixedId = params.identifier ?? DAILY_REMINDER_ID;
+
+  // Batalkan jadwal lama dengan identifier yang sama agar tidak pernah terjadi notifikasi dobel
+  try {
+    await cancelScheduledNotificationAsync(fixedId);
+  } catch {
+    // Abaikan jika sebelumnya belum ada jadwal
+  }
+
   return await scheduleNotificationAsync({
+    identifier: fixedId,
     content: {
       title: params.title,
       body: params.body,
@@ -369,6 +392,164 @@ export async function scheduleDailyReminder(params: {
       minute: params.minute,
       ...(Platform.OS === "android" ? { channelId: ANDROID_CHANNEL_ID } : {}),
     },
+  });
+}
+
+/**
+ * 4C-2. Muat & Simpan status Pengingat Harian secara persisten (tanpa dependency baru — expo-secure-store).
+ */
+export async function loadDailyReminderPref(): Promise<DailyReminderPref> {
+  try {
+    const raw =
+      Platform.OS === "web"
+        ? typeof window !== "undefined"
+          ? window.localStorage.getItem(DAILY_REMINDER_PREF_KEY)
+          : null
+        : await SecureStore.getItemAsync(DAILY_REMINDER_PREF_KEY);
+
+    if (!raw) {
+      return DEFAULT_DAILY_REMINDER_PREF;
+    }
+
+    const parsed = JSON.parse(raw) as Partial<DailyReminderPref>;
+    return {
+      enabled: Boolean(parsed.enabled),
+      hour:
+        typeof parsed.hour === "number" && parsed.hour >= 0 && parsed.hour <= 23
+          ? parsed.hour
+          : 7,
+      minute:
+        typeof parsed.minute === "number" &&
+        parsed.minute >= 0 &&
+        parsed.minute <= 59
+          ? parsed.minute
+          : 0,
+      targetScreen: parsed.targetScreen ?? "/trail-location",
+    };
+  } catch {
+    return DEFAULT_DAILY_REMINDER_PREF;
+  }
+}
+
+export async function saveDailyReminderPref(
+  pref: DailyReminderPref,
+): Promise<void> {
+  const serialized = JSON.stringify(pref);
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(DAILY_REMINDER_PREF_KEY, serialized);
+    }
+    return;
+  }
+  await SecureStore.setItemAsync(DAILY_REMINDER_PREF_KEY, serialized);
+}
+
+/**
+ * Mengaktifkan atau menonaktifkan pengingat harian HikeRent pada jam tertentu,
+ * memakai channel Android + identifier tetap, dan menyimpan statusnya secara persisten.
+ */
+export async function applyDailyHikingReminder(
+  pref: DailyReminderPref,
+): Promise<{ ok: boolean; message: string }> {
+  const formattedTime = `${String(pref.hour).padStart(2, "0")}:${String(pref.minute).padStart(2, "0")}`;
+
+  if (!pref.enabled) {
+    if (Platform.OS !== "web") {
+      try {
+        await cancelScheduledNotificationAsync(DAILY_REMINDER_ID);
+      } catch {
+        // Abaikan jika sudah dibatalkan
+      }
+    }
+    await saveDailyReminderPref(pref);
+    return {
+      ok: true,
+      message: `Pengingat harian (${formattedTime}) dinonaktifkan dan status tersimpan.`,
+    };
+  }
+
+  if (Platform.OS === "web") {
+    await saveDailyReminderPref(pref);
+    return {
+      ok: false,
+      message:
+        "Status disimpan, namun penjadwalan notifikasi harian native hanya berjalan di Android/iOS.",
+    };
+  }
+
+  const id = await scheduleDailyReminder({
+    identifier: DAILY_REMINDER_ID,
+    title: "HikeRent · Pengingat Persiapan Pendakian",
+    body: `Waktunya cek perlengkapan, cuaca Malang, & jadwal sewa HikeRent (${formattedTime}). Ketuk untuk membuka.`,
+    hour: pref.hour,
+    minute: pref.minute,
+    data: {
+      screen: pref.targetScreen,
+      reminderType: "daily-hiking-prep",
+      scheduledTime: formattedTime,
+    },
+  });
+
+  if (!id) {
+    return {
+      ok: false,
+      message: "Izin notifikasi belum diberikan oleh perangkat.",
+    };
+  }
+
+  await saveDailyReminderPref(pref);
+  return {
+    ok: true,
+    message: `Pengingat harian aktif setiap ${formattedTime} (ID tetap: ${DAILY_REMINDER_ID}) & status tersimpan.`,
+  };
+}
+
+/**
+ * 4C-3. Notifikasi Berbasis Kondisi Data & Status Aktif (Pesanan Sewa Menunggu Konfirmasi).
+ * - Muncul otomatis dengan identifier tetap & channel Android saat ada pesanan berstatus "Menunggu konfirmasi".
+ * - Memperbarui notifikasi yang sama (tidak dobel) jika jumlah pesanan pending berubah.
+ * - Otomatis hilang dari tray notifikasi saat seluruh pesanan sudah dikonfirmasi / tidak ada lagi yang pending.
+ */
+export async function syncPendingOrdersNotification(
+  pendingCount: number,
+  latestItemName?: string,
+): Promise<void> {
+  if (Platform.OS === "web") {
+    return;
+  }
+
+  if (pendingCount <= 0) {
+    try {
+      await dismissNotificationAsync(PENDING_ORDERS_NOTIF_ID);
+      await cancelScheduledNotificationAsync(PENDING_ORDERS_NOTIF_ID);
+    } catch {
+      // Abaikan jika tidak ada notifikasi aktif di tray
+    }
+    return;
+  }
+
+  const perm = await ensureLocalNotificationPermission();
+  if (!perm.granted) {
+    return;
+  }
+
+  await scheduleNotificationAsync({
+    identifier: PENDING_ORDERS_NOTIF_ID,
+    content: {
+      title: `HikeRent · ${pendingCount} Pesanan Menunggu Konfirmasi`,
+      body: latestItemName
+        ? `Pesanan terbaru "${latestItemName}" sedang menunggu konfirmasi Basecamp. Ketuk untuk lihat status pesanan.`
+        : `Ada ${pendingCount} permintaan sewa gear menunggu konfirmasi Basecamp. Ketuk untuk membuka Pesanan.`,
+      sound: true,
+      sticky: true,
+      data: {
+        screen: "/(tabs)/orders",
+        condition: "pending-orders",
+        pendingCount: String(pendingCount),
+      },
+    },
+    trigger:
+      Platform.OS === "android" ? { channelId: ANDROID_CHANNEL_ID } : null,
   });
 }
 
@@ -464,7 +645,8 @@ export async function sendRemoteExpoPush(params: {
   if (!cleanToken) {
     return {
       ok: false,
-      message: "Token ExponentPushToken belum tersedia. Daftar token terlebih dahulu.",
+      message:
+        "Token ExponentPushToken belum tersedia. Daftar token terlebih dahulu.",
     };
   }
 
@@ -514,7 +696,7 @@ export async function sendRemoteExpoPush(params: {
     return {
       ok: false,
       message:
-        "Gagal menghubungi Expo Push Server. Pastikan perangkat terhubung internet.",
+        "Gagal menghubungi Expo Push Server. Pastikan perangkat anda terhubung ke internet.",
     };
   }
 }

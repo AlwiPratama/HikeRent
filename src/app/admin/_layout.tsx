@@ -1,13 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { SymbolView } from "expo-symbols";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ADMIN_HQ, FONTS } from "@/constants/theme";
 import { useHikeRent } from "@/context/HikeRentContext";
-
-const adminActiveGold = "#E8B86D";
-const adminInactive = "#7B9488";
 
 export default function AdminTabLayout() {
   const { orders } = useHikeRent();
+  const insets = useSafeAreaInsets();
   const pendingOrdersCount = orders.filter(
     (order) => order.status === "Menunggu konfirmasi",
   ).length;
@@ -16,46 +16,47 @@ export default function AdminTabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: adminActiveGold,
-        tabBarInactiveTintColor: adminInactive,
+        tabBarActiveTintColor: ADMIN_HQ.goldBright,
+        tabBarInactiveTintColor: "#78988A",
         tabBarHideOnKeyboard: true,
         tabBarLabelStyle: {
+          fontFamily: FONTS.adminBodyExtra,
           fontSize: 10,
-          fontWeight: "700",
           marginTop: 2,
+          letterSpacing: 0.3,
         },
         tabBarItemStyle: {
           paddingVertical: 5,
         },
         tabBarStyle: {
-          height: 76,
-          paddingTop: 8,
+          position: "absolute",
+          left: 14,
+          right: 14,
+          bottom: Math.max(insets.bottom + 8, 14),
+          height: 64,
+          paddingTop: 6,
           paddingBottom: 8,
-          backgroundColor: "#12211C",
-          borderTopWidth: 1,
-          borderTopColor: "#243A31",
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
-          elevation: 14,
+          backgroundColor: ADMIN_HQ.pineDark,
+          borderWidth: 1.2,
+          borderTopWidth: 1.2,
+          borderColor: "rgba(245, 158, 11, 0.45)",
+          borderRadius: 32,
+          elevation: 16,
           shadowColor: "#000000",
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.28,
-          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.4,
+          shadowRadius: 16,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Dashboard",
+          title: "HQ Board",
           tabBarIcon: ({ color, focused }) => (
-            <SymbolView
-              name={{
-                ios: focused ? "shield.lefthalf.filled" : "shield",
-                android: "admin_panel_settings",
-                web: "admin_panel_settings",
-              }}
-              tintColor={color}
+            <Ionicons
+              color={typeof color === "string" ? color : ADMIN_HQ.goldBright}
+              name={focused ? "shield-checkmark" : "shield-checkmark-outline"}
               size={22}
             />
           ),
@@ -67,19 +68,15 @@ export default function AdminTabLayout() {
           title: "Pesanan",
           tabBarBadge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
           tabBarBadgeStyle: {
-            backgroundColor: "#E8B86D",
-            color: "#0F1A16",
+            backgroundColor: ADMIN_HQ.gold,
+            color: ADMIN_HQ.obsidian,
+            fontFamily: FONTS.adminBodyExtra,
             fontSize: 9,
-            fontWeight: "800",
           },
           tabBarIcon: ({ color, focused }) => (
-            <SymbolView
-              name={{
-                ios: focused ? "tray.full.fill" : "tray.full",
-                android: "assignment",
-                web: "assignment",
-              }}
-              tintColor={color}
+            <Ionicons
+              color={typeof color === "string" ? color : ADMIN_HQ.goldBright}
+              name={focused ? "clipboard" : "clipboard-outline"}
               size={22}
             />
           ),
@@ -88,15 +85,11 @@ export default function AdminTabLayout() {
       <Tabs.Screen
         name="inventory"
         options={{
-          title: "Katalog",
+          title: "Inventaris",
           tabBarIcon: ({ color, focused }) => (
-            <SymbolView
-              name={{
-                ios: focused ? "shippingbox.fill" : "shippingbox",
-                android: "inventory_2",
-                web: "inventory_2",
-              }}
-              tintColor={color}
+            <Ionicons
+              color={typeof color === "string" ? color : ADMIN_HQ.goldBright}
+              name={focused ? "cube" : "cube-outline"}
               size={22}
             />
           ),
@@ -107,13 +100,9 @@ export default function AdminTabLayout() {
         options={{
           title: "Kontrol",
           tabBarIcon: ({ color, focused }) => (
-            <SymbolView
-              name={{
-                ios: focused ? "cpu.fill" : "cpu",
-                android: "tune",
-                web: "tune",
-              }}
-              tintColor={color}
+            <Ionicons
+              color={typeof color === "string" ? color : ADMIN_HQ.goldBright}
+              name={focused ? "options" : "options-outline"}
               size={22}
             />
           ),

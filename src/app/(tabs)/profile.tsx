@@ -1,24 +1,29 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminBanner } from "@/components/admin/AdminBanner";
+import { GradientBackdrop } from "@/components/GradientBackdrop";
 import { PageFooterArt } from "@/components/PageFooterArt";
-import { TokenManagerCard } from "@/components/TokenManagerCard";
+import { AURORA, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useHikeRent } from "@/context/HikeRentContext";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, role, signOut } = useAuth();
-  const { favoriteIds, orders } = useHikeRent();
+  const { favoriteIds, orders, equipmentList } = useHikeRent();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
@@ -49,84 +54,172 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Curved Summit Aurora Profile Header */}
+      <View
+        style={[
+          styles.heroHeader,
+          { paddingTop: Math.max(insets.top + 14, 52) },
+        ]}
+      >
+        <GradientBackdrop source={BRAND_ASSETS.gradHeader} />
+        <View style={styles.heroInner}>
+          <AdminBanner />
+          <Text style={styles.eyebrow}>AKUN PENDAKI HIKE RENT</Text>
+
+          <View style={styles.profileRow}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{avatarInitial}</Text>
+            </View>
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName}>{displayName}</Text>
+              <Text numberOfLines={1} style={styles.profileLocation}>
+                {displayEmail}
+              </Text>
+              <View style={styles.badgeRow}>
+                <View style={styles.verifiedBadge}>
+                  <Ionicons
+                    color={AURORA.twilight}
+                    name="checkmark-circle"
+                    size={12}
+                  />
+                  <Text style={styles.verifiedBadgeText}>
+                    {role === "admin" ? "Admin Mode" : "Explorer Aktif"}
+                  </Text>
+                </View>
+                <View style={styles.tierBadge}>
+                  <Text style={styles.tierBadgeText}>★ Summit Member</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+
       <View style={styles.content}>
-        <AdminBanner />
-        <Text style={styles.eyebrow}>AKUN HIKE RENT</Text>
-        <Text style={styles.title}>Profil</Text>
-
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{avatarInitial}</Text>
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{displayName}</Text>
-            <Text style={styles.profileLocation}>{displayEmail}</Text>
-          </View>
-          <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedBadgeText}>
-              {role === "admin" ? "Admin" : "User Aktif"}
-            </Text>
-          </View>
-        </View>
-
+        {/* Colorful 3-Pill Stats Deck */}
         <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{favoriteIds.length}</Text>
-            <Text style={styles.statLabel}>Gear favorit</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{orders.length}</Text>
-            <Text style={styles.statLabel}>Permintaan sewa</Text>
-          </View>
-        </View>
-
-        {/* [SOAL 1] Kartu Persistent Token Manager (simpan, ambil, hapus & tampilkan JWT) */}
-        <TokenManagerCard />
-
-        <Text style={styles.sectionTitle}>Bantuan & informasi</Text>
-        <View style={styles.linkGroup}>
-          <ProfileLink
-            title="Cara menyewa"
-            description="Panduan memilih dan menyewa perlengkapan."
-            onPress={() => router.push("/how-to-rent")}
-          />
-          <View style={styles.linkDivider} />
-          <ProfileLink
-            title="Tentang HikeRent"
-            description="Kenali layanan dan perlengkapan kami."
-            onPress={() => router.push("/about")}
-          />
-          <View style={styles.linkDivider} />
-          <ProfileLink
-            title="Data pengguna API"
-            description="Lihat nama dan email dari external API."
-            onPress={() => router.push("/users")}
-          />
-        </View>
-
-        <View style={styles.noteCard}>
-          <Text style={styles.noteTitle}>
-            Siap untuk perjalanan berikutnya?
-          </Text>
-          <Text style={styles.noteText}>
-            Simpan gear favoritmu atau jelajahi katalog untuk menyiapkan
-            perlengkapan hiking.
-          </Text>
           <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/explore")}
-            style={styles.exploreButton}
+            onPress={() => router.push("/favorites")}
+            style={[styles.statCard, { backgroundColor: AURORA.coralSoft }]}
           >
-            <Text style={styles.exploreButtonText}>Jelajahi perlengkapan</Text>
+            <Text style={[styles.statValue, { color: AURORA.coral }]}>
+              {favoriteIds.length}
+            </Text>
+            <Text style={styles.statLabel}>Favorit</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/orders")}
+            style={[styles.statCard, { backgroundColor: AURORA.skySoft }]}
+          >
+            <Text style={[styles.statValue, { color: AURORA.glacier }]}>
+              {orders.length}
+            </Text>
+            <Text style={styles.statLabel}>Pesanan</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/explore")}
+            style={[styles.statCard, { backgroundColor: AURORA.mintSoft }]}
+          >
+            <Text style={[styles.statValue, { color: "#15803D" }]}>
+              {equipmentList.length}
+            </Text>
+            <Text style={styles.statLabel}>Gear Pro</Text>
           </Pressable>
         </View>
 
-        {signOutError && (
+        {/* Fitur & Pengaturan Pendaki */}
+        <Text style={styles.sectionTitle}>Fitur &amp; Bantuan Pendaki</Text>
+        <View style={styles.linkGroup}>
+          <ProfileLink
+            accent={AURORA.campfire}
+            bg={AURORA.amberSoft}
+            description="Push token, pengingat lokal 5 dtk & riwayat pesan."
+            icon="notifications"
+            onPress={() => router.push("/notifications")}
+            title="Pusat Notifikasi"
+          />
+          <View style={styles.linkDivider} />
+          <ProfileLink
+            accent={AURORA.coral}
+            bg={AURORA.coralSoft}
+            description="Klaim promo HIKE30 & jadwal pengingat harian."
+            icon="megaphone"
+            onPress={() => router.push("/promo-alert")}
+            title="Promo & Antrean Pengingat"
+          />
+          <View style={styles.linkDivider} />
+          <ProfileLink
+            accent={AURORA.auroraMint}
+            bg={AURORA.mintSoft}
+            description="Kirim catatan atau request gear ke Basecamp."
+            icon="document-text"
+            onPress={() => router.push("/notes")}
+            title="Saran & Request Gear"
+          />
+          <View style={styles.linkDivider} />
+          <ProfileLink
+            accent={AURORA.glacier}
+            bg={AURORA.skySoft}
+            description="Alur sewa, syarat KTP/KTM & jam operasional."
+            icon="help-buoy"
+            onPress={() => router.push("/how-to-rent")}
+            title="Alur & Aturan Menyewa"
+          />
+          <View style={styles.linkDivider} />
+          <ProfileLink
+            accent={AURORA.violet}
+            bg={AURORA.violetSoft}
+            description="Tentang HikeRent, standar steril UV & peta lokasi."
+            icon="information-circle"
+            onPress={() => router.push("/about")}
+            title="Tentang HikeRent"
+          />
+        </View>
+
+        {/* Callout Banner with Upgraded Lion Hero */}
+        <View style={styles.noteCard}>
+          <GradientBackdrop source={BRAND_ASSETS.gradPromo} />
+          <View style={styles.noteRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.noteTitle}>
+                Siap menaklukkan puncak berikutnya?
+              </Text>
+              <Text style={styles.noteText}>
+                Jelajahi {equipmentList.length} gear pilihan HikeRent dengan
+                jaminan bersih &amp; steril UV.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/explore")}
+                style={styles.exploreButton}
+              >
+                <Text style={styles.exploreButtonText}>
+                  Jelajahi Perlengkapan
+                </Text>
+                <Ionicons
+                  color={AURORA.twilight}
+                  name="arrow-forward"
+                  size={14}
+                />
+              </Pressable>
+            </View>
+            <Image
+              resizeMode="contain"
+              source={BRAND_ASSETS.lionHero}
+              style={styles.noteMascot}
+            />
+          </View>
+        </View>
+
+        {signOutError ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{signOutError}</Text>
           </View>
-        )}
+        ) : null}
 
         <Pressable
           accessibilityRole="button"
@@ -136,11 +229,14 @@ export default function ProfileScreen() {
         >
           {signingOut ? (
             <View style={styles.signOutLoadingRow}>
-              <ActivityIndicator color="#991B1B" size="small" />
+              <ActivityIndicator color={AURORA.coral} size="small" />
               <Text style={styles.signOutText}>Keluar...</Text>
             </View>
           ) : (
-            <Text style={styles.signOutText}>Keluar dari Akun</Text>
+            <View style={styles.signOutLoadingRow}>
+              <Ionicons color={AURORA.coral} name="log-out-outline" size={18} />
+              <Text style={styles.signOutText}>Keluar dari Akun</Text>
+            </View>
           )}
         </Pressable>
       </View>
@@ -152,10 +248,16 @@ export default function ProfileScreen() {
 function ProfileLink({
   title,
   description,
+  icon,
+  bg,
+  accent,
   onPress,
 }: {
   title: string;
   description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  bg: string;
+  accent: string;
   onPress: () => void;
 }) {
   return (
@@ -164,11 +266,14 @@ function ProfileLink({
       onPress={onPress}
       style={styles.linkRow}
     >
+      <View style={[styles.linkIconWrap, { backgroundColor: bg }]}>
+        <Ionicons color={accent} name={icon} size={18} />
+      </View>
       <View style={styles.linkCopy}>
         <Text style={styles.linkTitle}>{title}</Text>
         <Text style={styles.linkDescription}>{description}</Text>
       </View>
-      <Text style={styles.linkArrow}>›</Text>
+      <Ionicons color={AURORA.muted} name="chevron-forward" size={18} />
     </Pressable>
   );
 }
@@ -176,188 +281,243 @@ function ProfileLink({
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    alignItems: "center",
+    paddingBottom: 124,
+    backgroundColor: AURORA.canvas,
+  },
+  heroHeader: {
+    overflow: "hidden",
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    paddingTop: 56,
+    paddingBottom: 26,
     paddingHorizontal: 18,
-    paddingTop: 24,
-    paddingBottom: 28,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.twilight,
+  },
+  heroInner: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+  },
+  eyebrow: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    marginBottom: 12,
+  },
+  profileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatarCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: AURORA.auroraLime,
+    borderWidth: 3,
+    borderColor: "rgba(255, 255, 255, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 26,
+  },
+  profileInfo: {
+    flex: 1,
+  },
+  profileName: {
+    color: "#FFFFFF",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 20,
+  },
+  profileLocation: {
+    marginTop: 2,
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 12,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8,
+  },
+  verifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: AURORA.auroraLime,
+  },
+  verifiedBadgeText: {
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10,
+  },
+  tierBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(253, 224, 71, 0.22)",
+    borderWidth: 1,
+    borderColor: "rgba(253, 224, 71, 0.5)",
+  },
+  tierBadgeText: {
+    color: "#FDE047",
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10,
   },
   content: {
     width: "100%",
     maxWidth: 760,
-  },
-  eyebrow: {
-    color: "#A15A37",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
-  },
-  title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 27,
-    fontWeight: "800",
-  },
-  profileCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 15,
-    backgroundColor: "#FFFFFF",
-  },
-  avatar: {
-    width: 54,
-    height: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 27,
-    backgroundColor: "#DCEBCF",
-  },
-  avatarText: {
-    color: "#203D32",
-    fontSize: 22,
-    fontWeight: "800",
-  },
-  profileInfo: {
-    flex: 1,
-    marginLeft: 13,
-  },
-  profileName: {
-    color: "#203D32",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  profileLocation: {
-    marginTop: 4,
-    color: "#79837A",
-    fontSize: 11,
+    alignSelf: "center",
+    paddingHorizontal: 18,
   },
   statsRow: {
     flexDirection: "row",
-    gap: 11,
-    marginTop: 12,
+    gap: 10,
+    marginTop: -14,
   },
   statCard: {
     flex: 1,
-    padding: 15,
-    borderRadius: 13,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#FFFFFF",
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   statValue: {
-    color: "#203D32",
-    fontSize: 20,
-    fontWeight: "800",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 22,
   },
   statLabel: {
-    marginTop: 4,
-    color: "#66766B",
-    fontSize: 10,
+    marginTop: 2,
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11,
   },
   sectionTitle: {
-    marginTop: 25,
+    marginTop: 22,
     marginBottom: 10,
-    color: "#203D32",
-    fontSize: 15,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 16.5,
   },
   linkGroup: {
-    paddingHorizontal: 15,
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   linkRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 15,
+    gap: 12,
+    paddingVertical: 13,
+  },
+  linkIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
   linkCopy: {
     flex: 1,
   },
   linkTitle: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   linkDescription: {
-    marginTop: 4,
-    color: "#79837A",
-    fontSize: 10,
-  },
-  linkArrow: {
-    marginLeft: 10,
-    color: "#79837A",
-    fontSize: 22,
+    marginTop: 2,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 11,
   },
   linkDivider: {
     height: 1,
-    backgroundColor: "#E7EBE5",
+    backgroundColor: AURORA.surfaceSubtle,
   },
   noteCard: {
-    marginTop: 16,
+    marginTop: 18,
+    overflow: "hidden",
     padding: 16,
-    borderRadius: 14,
-    backgroundColor: "#203D32",
+    borderRadius: 22,
+    backgroundColor: AURORA.twilight,
+  },
+  noteRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   noteTitle: {
     color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 16,
   },
   noteText: {
-    marginTop: 6,
-    color: "#D8E3D8",
-    fontSize: 11,
-    lineHeight: 17,
+    marginTop: 5,
+    color: "#E0F2FE",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   exploreButton: {
     alignSelf: "flex-start",
-    marginTop: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
     paddingHorizontal: 13,
     paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: "#D4EEAA",
+    borderRadius: 11,
+    backgroundColor: AURORA.auroraLime,
   },
   exploreButtonText: {
-    color: "#203D32",
-    fontSize: 10,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 11.5,
   },
-  verifiedBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: "#DCEBCF",
-  },
-  verifiedBadgeText: {
-    color: "#203D32",
-    fontSize: 10,
-    fontWeight: "800",
+  noteMascot: {
+    width: 82,
+    height: 86,
   },
   errorBox: {
     marginTop: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#F3C6C6",
-    borderRadius: 10,
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    borderRadius: 12,
+    backgroundColor: AURORA.coralSoft,
   },
   errorText: {
-    color: "#991B1B",
+    color: "#9F1239",
+    fontFamily: FONTS.bodySemi,
     fontSize: 12,
-    fontWeight: "600",
   },
   signOutButton: {
-    marginTop: 14,
-    minHeight: 46,
+    marginTop: 16,
+    minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#E8C5C5",
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    borderWidth: 1.2,
+    borderColor: "#FDA4AF",
+    borderRadius: 15,
+    backgroundColor: AURORA.white,
   },
   signOutDisabled: {
     opacity: 0.65,
@@ -368,8 +528,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   signOutText: {
-    color: "#991B1B",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.coral,
+    fontFamily: FONTS.displayBold,
+    fontSize: 14,
   },
 });

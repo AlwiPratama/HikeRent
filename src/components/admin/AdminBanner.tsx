@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { ADMIN_HQ, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 
 /**
@@ -22,16 +24,23 @@ export function AdminBanner() {
       style={styles.banner}
     >
       <View style={styles.left}>
-        <View style={styles.dot} />
+        <View style={styles.lionFrame}>
+          <Image
+            resizeMode="contain"
+            source={BRAND_ASSETS.lionAdmin}
+            style={styles.lionImg}
+          />
+        </View>
         <View style={styles.copy}>
-          <Text style={styles.eyebrow}>MODE PRATINJAU ADMIN</Text>
+          <Text style={styles.eyebrow}>✦ MODE PRATINJAU ADMIN HQ</Text>
           <Text style={styles.title}>
-            Anda melihat halaman User dengan akses penuh
+            Melihat tampilan User dengan akses penuh
           </Text>
         </View>
       </View>
       <View style={styles.ctaPill}>
-        <Text style={styles.ctaText}>Panel Admin ›</Text>
+        <Text style={styles.ctaText}>HQ</Text>
+        <Ionicons color={ADMIN_HQ.obsidian} name="chevron-forward" size={13} />
       </View>
     </Pressable>
   );
@@ -40,12 +49,12 @@ export function AdminBanner() {
 const styles = StyleSheet.create({
   banner: {
     marginBottom: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 14,
-    backgroundColor: "#14241E",
-    borderWidth: 1,
-    borderColor: "#E8B86D",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: ADMIN_HQ.obsidian,
+    borderWidth: 1.2,
+    borderColor: ADMIN_HQ.gold,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -57,36 +66,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#E8B86D",
+  lionFrame: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: ADMIN_HQ.pine,
+    borderWidth: 1,
+    borderColor: ADMIN_HQ.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  lionImg: {
+    width: 32,
+    height: 32,
   },
   copy: {
     flex: 1,
   },
   eyebrow: {
-    color: "#E8B86D",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 9,
-    fontWeight: "800",
     letterSpacing: 0.8,
   },
   title: {
-    marginTop: 2,
-    color: "#F3F7F4",
-    fontSize: 11,
-    fontWeight: "700",
+    marginTop: 1,
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminBodySemi,
+    fontSize: 11.5,
   },
   ctaPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: "#E8B86D",
+    borderRadius: 10,
+    backgroundColor: ADMIN_HQ.gold,
   },
   ctaText: {
-    color: "#0F1A16",
-    fontSize: 10,
-    fontWeight: "800",
+    color: ADMIN_HQ.obsidian,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 11,
   },
 });

@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -9,6 +10,7 @@ import {
   View,
 } from "react-native";
 
+import { ADMIN_HQ, AURORA, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 import {
   deleteAuthToken,
@@ -16,7 +18,12 @@ import {
   saveAuthToken,
 } from "@/lib/tokenManager";
 
-export function TokenManagerCard() {
+export function TokenManagerCard({
+  variant = "user",
+}: {
+  variant?: "user" | "admin";
+}) {
+  const isAdminTheme = variant === "admin";
   const { session } = useAuth();
   const [tokenInput, setTokenInput] = useState("");
   const [storedToken, setStoredToken] = useState<string | null>(null);
@@ -27,8 +34,8 @@ export function TokenManagerCard() {
 
   const storageBackend =
     Platform.OS === "web"
-      ? "Web Browser (localStorage fallback)"
-      : "Hardware Vault (expo-secure-store)";
+      ? "Penyimpanan Browser (Web)"
+      : "Brankas Terenkripsi Perangkat";
 
   // Otomatis muat token tersimpan saat layar dibuka (cek persistensi)
   useEffect(() => {
@@ -122,10 +129,30 @@ export function TokenManagerCard() {
   }
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.eyebrow}>SECURE TOKEN MANAGER</Text>
-      <Text style={styles.title}>Brankas JWT Access Token</Text>
-      <Text style={styles.backendText}>Penyimpanan: {storageBackend}</Text>
+    <View style={[styles.card, isAdminTheme && styles.cardAdmin]}>
+      <View style={styles.topRow}>
+        <View
+          style={[styles.iconBadge, isAdminTheme && styles.iconBadgeAdmin]}
+        >
+          <Ionicons
+            color={isAdminTheme ? ADMIN_HQ.goldBright : AURORA.glacier}
+            name="key"
+            size={16}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.eyebrow, isAdminTheme && styles.eyebrowAdmin]}>
+            SECURE TOKEN MANAGER
+          </Text>
+          <Text style={[styles.title, isAdminTheme && styles.titleAdmin]}>
+            Brankas JWT Access Token
+          </Text>
+        </View>
+      </View>
+
+      <Text style={[styles.backendText, isAdminTheme && styles.backendAdmin]}>
+        Penyimpanan: {storageBackend}
+      </Text>
 
       <TextInput
         autoCapitalize="none"
@@ -133,35 +160,62 @@ export function TokenManagerCard() {
         editable={!busy}
         onChangeText={setTokenInput}
         placeholder="Masukkan JWT access token..."
-        placeholderTextColor="#95A097"
-        style={styles.input}
+        placeholderTextColor={isAdminTheme ? "#688477" : "#8AA3B5"}
+        style={[styles.input, isAdminTheme && styles.inputAdmin]}
         value={tokenInput}
       />
 
-      {session?.access_token && (
+      {session?.access_token ? (
         <Pressable
           accessibilityRole="button"
           disabled={busy}
           onPress={handleUseSessionJwt}
-          style={styles.fillSessionButton}
+          style={[
+            styles.fillSessionButton,
+            isAdminTheme && styles.fillSessionAdmin,
+          ]}
         >
-          <Text style={styles.fillSessionText}>
+          <Ionicons
+            color={isAdminTheme ? ADMIN_HQ.goldBright : AURORA.glacier}
+            name="sparkles"
+            size={13}
+          />
+          <Text
+            style={[
+              styles.fillSessionText,
+              isAdminTheme && styles.fillSessionTextAdmin,
+            ]}
+          >
             Isi dengan JWT Access Token Sesi Aktif
           </Text>
         </Pressable>
-      )}
+      ) : null}
 
       <View style={styles.actionRow}>
         <Pressable
           accessibilityRole="button"
           disabled={busy}
           onPress={handleSaveToken}
-          style={[styles.primaryButton, busy && styles.buttonDisabled]}
+          style={[
+            styles.primaryButton,
+            isAdminTheme && styles.primaryButtonAdmin,
+            busy && styles.buttonDisabled,
+          ]}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator
+              color={isAdminTheme ? ADMIN_HQ.obsidian : "#FFFFFF"}
+              size="small"
+            />
           ) : (
-            <Text style={styles.primaryButtonText}>Simpan</Text>
+            <Text
+              style={[
+                styles.primaryButtonText,
+                isAdminTheme && styles.primaryButtonTextAdmin,
+              ]}
+            >
+              Simpan
+            </Text>
           )}
         </Pressable>
 
@@ -169,9 +223,20 @@ export function TokenManagerCard() {
           accessibilityRole="button"
           disabled={busy}
           onPress={handleRetrieveToken}
-          style={[styles.secondaryButton, busy && styles.buttonDisabled]}
+          style={[
+            styles.secondaryButton,
+            isAdminTheme && styles.secondaryButtonAdmin,
+            busy && styles.buttonDisabled,
+          ]}
         >
-          <Text style={styles.secondaryButtonText}>Ambil</Text>
+          <Text
+            style={[
+              styles.secondaryButtonText,
+              isAdminTheme && styles.secondaryButtonTextAdmin,
+            ]}
+          >
+            Ambil
+          </Text>
         </Pressable>
 
         <Pressable
@@ -184,12 +249,32 @@ export function TokenManagerCard() {
         </Pressable>
       </View>
 
-      <Text style={styles.statusText}>{statusMessage}</Text>
+      <Text style={[styles.statusText, isAdminTheme && styles.backendAdmin]}>
+        {statusMessage}
+      </Text>
 
       {/* [SOAL 1] Menampilkan JWT access token yang tersimpan di layar */}
-      <View style={styles.tokenDisplayBox}>
-        <Text style={styles.tokenDisplayLabel}>STORED JWT ACCESS TOKEN</Text>
-        <Text selectable style={styles.tokenDisplayValue}>
+      <View
+        style={[
+          styles.tokenDisplayBox,
+          isAdminTheme && styles.tokenDisplayBoxAdmin,
+        ]}
+      >
+        <Text
+          style={[
+            styles.tokenDisplayLabel,
+            isAdminTheme && styles.eyebrowAdmin,
+          ]}
+        >
+          STORED JWT ACCESS TOKEN
+        </Text>
+        <Text
+          selectable
+          style={[
+            styles.tokenDisplayValue,
+            isAdminTheme && styles.tokenDisplayValueAdmin,
+          ]}
+        >
           {storedToken ?? "Tidak ada token tersimpan."}
         </Text>
       </View>
@@ -199,53 +284,110 @@ export function TokenManagerCard() {
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 16,
+    marginTop: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 15,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 20,
+    backgroundColor: AURORA.white,
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  cardAdmin: {
+    backgroundColor: ADMIN_HQ.pineDark,
+    borderColor: ADMIN_HQ.pineBorder,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  iconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: AURORA.skySoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconBadgeAdmin: {
+    backgroundColor: ADMIN_HQ.pine,
+    borderWidth: 1,
+    borderColor: ADMIN_HQ.gold,
   },
   eyebrow: {
-    color: "#A15A37",
-    fontSize: 10,
-    fontWeight: "800",
+    color: AURORA.campfire,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
     letterSpacing: 0.8,
   },
+  eyebrowAdmin: {
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+  },
   title: {
-    marginTop: 4,
-    color: "#203D32",
-    fontSize: 15,
-    fontWeight: "800",
+    marginTop: 1,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 15.5,
+  },
+  titleAdmin: {
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
   },
   backendText: {
-    marginTop: 4,
-    color: "#79837A",
+    marginTop: 8,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
     fontSize: 11,
   },
+  backendAdmin: {
+    color: "#9BB8AA",
+  },
   input: {
-    marginTop: 12,
-    minHeight: 42,
+    marginTop: 10,
+    minHeight: 44,
     paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 10,
-    backgroundColor: "#F9FAF6",
-    color: "#203D32",
-    fontSize: 12,
+    borderWidth: 1.2,
+    borderColor: AURORA.border,
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
+    color: AURORA.ink,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 12.5,
+  },
+  inputAdmin: {
+    backgroundColor: ADMIN_HQ.obsidian,
+    borderColor: ADMIN_HQ.pineBorder,
+    color: "#FFFFFF",
   },
   fillSessionButton: {
     alignSelf: "flex-start",
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: "#EFF7EC",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: AURORA.skySoft,
+  },
+  fillSessionAdmin: {
+    backgroundColor: ADMIN_HQ.pine,
+    borderWidth: 1,
+    borderColor: "rgba(245, 158, 11, 0.4)",
   },
   fillSessionText: {
-    color: "#203D32",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 11,
-    fontWeight: "700",
+  },
+  fillSessionTextAdmin: {
+    color: ADMIN_HQ.goldText,
+    fontFamily: FONTS.adminBodyBold,
   },
   actionRow: {
     flexDirection: "row",
@@ -254,74 +396,97 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#203D32",
+    borderRadius: 12,
+    backgroundColor: AURORA.twilight,
+  },
+  primaryButtonAdmin: {
+    backgroundColor: ADMIN_HQ.gold,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
+  },
+  primaryButtonTextAdmin: {
+    color: ADMIN_HQ.obsidian,
+    fontFamily: FONTS.adminBodyExtra,
   },
   secondaryButton: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 10,
-    backgroundColor: "#F9FAF6",
+    borderColor: AURORA.border,
+    borderRadius: 12,
+    backgroundColor: AURORA.skySoft,
+  },
+  secondaryButtonAdmin: {
+    backgroundColor: ADMIN_HQ.pine,
+    borderColor: ADMIN_HQ.pineBorder,
   },
   secondaryButtonText: {
-    color: "#203D32",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
+  },
+  secondaryButtonTextAdmin: {
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminBodyBold,
   },
   dangerButton: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E8C5C5",
-    borderRadius: 10,
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    borderRadius: 12,
+    backgroundColor: AURORA.coralSoft,
   },
   dangerButtonText: {
-    color: "#991B1B",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.coral,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   buttonDisabled: {
     opacity: 0.65,
   },
   statusText: {
     marginTop: 10,
-    color: "#66766B",
-    fontSize: 11,
-    fontWeight: "600",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 11.5,
   },
   tokenDisplayBox: {
     marginTop: 10,
     padding: 12,
-    borderRadius: 10,
-    backgroundColor: "#F3F4EE",
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
+    borderWidth: 1,
+    borderColor: AURORA.border,
+  },
+  tokenDisplayBoxAdmin: {
+    backgroundColor: ADMIN_HQ.obsidian,
+    borderColor: ADMIN_HQ.pineBorder,
   },
   tokenDisplayLabel: {
-    color: "#496B52",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
   },
   tokenDisplayValue: {
     marginTop: 6,
-    color: "#203D32",
+    color: AURORA.twilight,
     fontSize: 11,
     lineHeight: 16,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
+  tokenDisplayValueAdmin: {
+    color: "#D1FAE5",
+  },
 });
-

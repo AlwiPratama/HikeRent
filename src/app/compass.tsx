@@ -34,6 +34,9 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AURORA, FONTS } from "@/constants/theme";
 
 type SensorSubscription = ReturnType<typeof Magnetometer.addListener>;
 
@@ -77,6 +80,7 @@ function calculateMagneticStrength(x: number, y: number, z: number): number {
 // 1.3 EXPORT DEFAULT FUNCTION
 export default function CompassScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   // 2.1 STATE & REF SECTION
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
@@ -184,7 +188,7 @@ export default function CompassScreen() {
     return (
       <View style={styles.centeredScreen}>
         <View style={styles.unavailableCard}>
-          <Text style={styles.eyebrow}>EXPO-SENSORS · MAGNETOMETER</Text>
+          <Text style={styles.eyebrow}>NAVIGASI PENDAKIAN · KOMPAS DIGITAL</Text>
           <Text style={styles.unavailableTitle}>
             Sensor Magnetometer Tidak Tersedia
           </Text>
@@ -209,7 +213,15 @@ export default function CompassScreen() {
 
   // 2.5 MAIN RENDER SECTION
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: Math.max(insets.top + 14, 52),
+          paddingBottom: Math.max(insets.bottom + 28, 40),
+        },
+      ]}
+    >
       <View style={styles.content}>
         {/* 3.1 HEADER & BACK NAVIGATION */}
         <Pressable
@@ -220,7 +232,7 @@ export default function CompassScreen() {
           <Text style={styles.backButtonText}>‹ Kembali</Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>EXPO DEVICE ACCESS · EXPO-SENSORS</Text>
+        <Text style={styles.eyebrow}>NAVIGASI PENDAKIAN · KOMPAS DIGITAL</Text>
         <Text style={styles.title}>Kompas Pendakian</Text>
         <Text style={styles.subtitle}>
           Navigasi arah mata angin real-time menggunakan hardware Magnetometer
@@ -371,47 +383,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
     gap: 12,
   },
   centeredTitle: {
-    color: "#203D32",
-    fontSize: 14,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 14.5,
   },
   unavailableCard: {
     width: "100%",
     maxWidth: 440,
-    padding: 20,
+    padding: 22,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
   },
   unavailableTitle: {
     marginTop: 6,
-    color: "#203D32",
-    fontSize: 18,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 19,
   },
   unavailableText: {
     marginTop: 8,
-    color: "#66766B",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
     fontSize: 13,
     lineHeight: 20,
   },
   backFallbackButton: {
     marginTop: 16,
-    minHeight: 44,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#203D32",
+    borderRadius: 13,
+    backgroundColor: AURORA.twilight,
   },
   backFallbackButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   page: {
     flexGrow: 1,
@@ -419,7 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 48,
     paddingBottom: 36,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
   },
   content: {
     width: "100%",
@@ -428,40 +441,49 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   backButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   eyebrow: {
-    color: "#A15A37",
+    color: AURORA.violet,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 26,
-    fontWeight: "800",
+    marginTop: 4,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 27,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 6,
-    color: "#66766B",
-    fontSize: 12,
-    lineHeight: 18,
+    marginTop: 5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
   compassCard: {
     marginTop: 18,
-    padding: 22,
-    borderRadius: 18,
-    backgroundColor: "#203D32",
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: AURORA.twilight,
     alignItems: "center",
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    elevation: 5,
   },
   dialContainer: {
     alignItems: "center",
@@ -469,25 +491,25 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   dialOuter: {
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    borderWidth: 3,
-    borderColor: "#D4EEAA",
-    backgroundColor: "#172E25",
+    width: 196,
+    height: 196,
+    borderRadius: 98,
+    borderWidth: 3.5,
+    borderColor: AURORA.auroraLime,
+    backgroundColor: AURORA.midnight,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   cardinalMark: {
     position: "absolute",
-    color: "#D8E3D8",
-    fontSize: 13,
-    fontWeight: "800",
+    color: "#BAE6FD",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 13.5,
   },
   markNorth: {
     top: 10,
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
   },
   markSouth: {
     bottom: 10,
@@ -500,23 +522,23 @@ const styles = StyleSheet.create({
   },
   needleWrapper: {
     width: 24,
-    height: 120,
+    height: 122,
     alignItems: "center",
     justifyContent: "center",
   },
   needleNorth: {
-    width: 8,
-    height: 54,
+    width: 9,
+    height: 55,
     borderTopLeftRadius: 6,
     borderTopRightRadius: 6,
-    backgroundColor: "#D4EEAA",
+    backgroundColor: AURORA.campfire,
   },
   needleSouth: {
-    width: 8,
-    height: 54,
+    width: 9,
+    height: 55,
     borderBottomLeftRadius: 6,
     borderBottomRightRadius: 6,
-    backgroundColor: "#6B8778",
+    backgroundColor: AURORA.sky,
   },
   needlePivot: {
     position: "absolute",
@@ -525,60 +547,61 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: "#FFFFFF",
     borderWidth: 3,
-    borderColor: "#203D32",
+    borderColor: AURORA.twilight,
   },
   degreeText: {
     color: "#FFFFFF",
-    fontSize: 36,
-    fontWeight: "800",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 38,
   },
   directionText: {
     marginTop: 2,
-    color: "#D4EEAA",
-    fontSize: 16,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 18,
   },
   statusHint: {
     marginTop: 8,
-    color: "#B9C9BE",
-    fontSize: 11,
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 11.5,
   },
   controlCard: {
     marginTop: 14,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
   },
   toggleButton: {
-    minHeight: 44,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
+    borderRadius: 14,
   },
   toggleResumeButton: {
-    backgroundColor: "#203D32",
+    backgroundColor: AURORA.twilight,
   },
   togglePauseButton: {
     borderWidth: 1,
-    borderColor: "#E8C5C5",
-    backgroundColor: "#FEF2F2",
+    borderColor: "#FDA4AF",
+    backgroundColor: AURORA.coralSoft,
   },
   toggleButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   togglePauseText: {
-    color: "#991B1B",
+    color: AURORA.coral,
   },
   rateLabel: {
     marginTop: 14,
     marginBottom: 8,
-    color: "#496B52",
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 11,
-    fontWeight: "800",
   },
   rateRow: {
     flexDirection: "row",
@@ -586,40 +609,40 @@ const styles = StyleSheet.create({
   },
   rateChip: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#D7DDD2",
-    borderRadius: 10,
-    backgroundColor: "#F9FAF6",
+    borderColor: AURORA.border,
+    borderRadius: 12,
+    backgroundColor: AURORA.canvas,
   },
   rateChipActive: {
-    borderColor: "#203D32",
-    backgroundColor: "#DCEBCF",
+    borderColor: AURORA.violet,
+    backgroundColor: AURORA.violetSoft,
   },
   rateChipText: {
-    color: "#496B52",
-    fontSize: 11,
-    fontWeight: "700",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 11.5,
   },
   rateChipTextActive: {
-    color: "#203D32",
-    fontWeight: "800",
+    color: AURORA.violet,
+    fontFamily: FONTS.bodyExtra,
   },
   telemetryCard: {
     marginTop: 14,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
   },
   cardEyebrow: {
-    color: "#A15A37",
+    color: AURORA.glacier,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    letterSpacing: 0.8,
     marginBottom: 10,
   },
   axisRow: {
@@ -629,41 +652,42 @@ const styles = StyleSheet.create({
   axisBox: {
     flex: 1,
     padding: 12,
-    borderRadius: 12,
-    backgroundColor: "#F3F4EE",
+    borderRadius: 14,
+    backgroundColor: AURORA.violetSoft,
     alignItems: "center",
   },
   axisLabel: {
-    color: "#66766B",
-    fontSize: 10,
-    fontWeight: "700",
+    color: AURORA.violet,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
   },
   axisValue: {
     marginTop: 4,
-    color: "#203D32",
-    fontSize: 15,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 15.5,
   },
   calibrationBanner: {
     marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
+    padding: 13,
+    borderRadius: 14,
   },
   calibrationOk: {
-    backgroundColor: "#EFF7EC",
+    backgroundColor: AURORA.mintSoft,
   },
   calibrationWarning: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: AURORA.coralSoft,
   },
   calibrationTitle: {
-    color: "#203D32",
-    fontSize: 12,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 12.5,
   },
   calibrationDesc: {
     marginTop: 4,
-    color: "#496B52",
-    fontSize: 11,
-    lineHeight: 16,
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 11.5,
+    lineHeight: 17,
   },
 });

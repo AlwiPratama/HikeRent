@@ -10,6 +10,9 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AURORA, FONTS } from "@/constants/theme";
 
 function formatBatteryState(state: Battery.BatteryState): string {
   switch (state) {
@@ -45,6 +48,7 @@ function getHikingBatteryAdvice(
 // 1.2 EXPORT DEFAULT FUNCTION
 export default function BatteryScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   // 2.1 STATE SECTION
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
@@ -153,13 +157,13 @@ export default function BatteryScreen() {
     return (
       <View style={styles.centeredScreen}>
         <View style={styles.unavailableCard}>
-          <Text style={styles.eyebrow}>EXPO DEVICE ACCESS · EXPO-BATTERY</Text>
+          <Text style={styles.eyebrow}>KESIAPAN PERANGKAT · MONITOR DAYA</Text>
           <Text style={styles.unavailableTitle}>
-            API Baterai Tidak Tersedia
+            Status Baterai Tidak Tersedia
           </Text>
           <Text style={styles.unavailableDesc}>
             Perangkat atau browser ini tidak mendukung pembacaan status baterai
-            melalui expo-battery.
+            secara langsung.
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -174,7 +178,15 @@ export default function BatteryScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: Math.max(insets.top + 14, 52),
+          paddingBottom: Math.max(insets.bottom + 28, 40),
+        },
+      ]}
+    >
       <View style={styles.content}>
         {/* 3.1 HEADER & BACK NAVIGATION */}
         <Pressable
@@ -185,7 +197,7 @@ export default function BatteryScreen() {
           <Text style={styles.backButtonText}>‹ Kembali</Text>
         </Pressable>
 
-        <Text style={styles.eyebrow}>EXPO DEVICE ACCESS · EXPO-BATTERY</Text>
+        <Text style={styles.eyebrow}>KESIAPAN PERANGKAT · MONITOR DAYA</Text>
         <Text style={styles.title}>Monitor Daya Pendaki</Text>
         <Text style={styles.subtitle}>
           Pantau level baterai, status pengisian, dan mode hemat daya perangkat
@@ -276,47 +288,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
     gap: 12,
   },
   centeredText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   unavailableCard: {
     width: "100%",
     maxWidth: 440,
-    padding: 20,
+    padding: 22,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 22,
+    backgroundColor: AURORA.white,
   },
   unavailableTitle: {
     marginTop: 6,
-    color: "#203D32",
-    fontSize: 18,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 19,
   },
   unavailableDesc: {
     marginTop: 8,
-    color: "#66766B",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
     fontSize: 12.5,
     lineHeight: 19,
   },
   backFallbackBtn: {
     marginTop: 16,
-    minHeight: 44,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#203D32",
+    borderRadius: 13,
+    backgroundColor: AURORA.twilight,
   },
   backFallbackText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
   page: {
     flexGrow: 1,
@@ -324,7 +337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 48,
     paddingBottom: 36,
-    backgroundColor: "#F3F4EE",
+    backgroundColor: AURORA.canvas,
   },
   content: {
     width: "100%",
@@ -333,39 +346,43 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: "#E7EAE1",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: AURORA.white,
+    borderWidth: 1,
+    borderColor: AURORA.border,
   },
   backButtonText: {
-    color: "#203D32",
-    fontSize: 13,
-    fontWeight: "700",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12.5,
   },
   eyebrow: {
-    color: "#A15A37",
+    color: AURORA.auroraMint,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   title: {
-    marginTop: 5,
-    color: "#203D32",
-    fontSize: 26,
-    fontWeight: "800",
+    marginTop: 4,
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 27,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    marginTop: 6,
-    color: "#66766B",
-    fontSize: 12,
-    lineHeight: 18,
+    marginTop: 5,
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12.5,
+    lineHeight: 19,
   },
   heroCard: {
     marginTop: 18,
-    padding: 20,
-    borderRadius: 18,
-    backgroundColor: "#203D32",
+    padding: 22,
+    borderRadius: 24,
+    backgroundColor: AURORA.twilight,
   },
   heroTopRow: {
     flexDirection: "row",
@@ -374,33 +391,33 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroEyebrow: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   statePill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "rgba(212, 238, 170, 0.16)",
+    backgroundColor: "rgba(190, 242, 100, 0.2)",
   },
   statePillText: {
-    color: "#D4EEAA",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
   },
   percentValue: {
     marginTop: 12,
     color: "#FFFFFF",
-    fontSize: 44,
-    fontWeight: "800",
+    fontFamily: FONTS.displayExtra,
+    fontSize: 46,
   },
   barTrack: {
     marginTop: 12,
     height: 14,
     borderRadius: 999,
-    backgroundColor: "#142720",
+    backgroundColor: AURORA.midnight,
     overflow: "hidden",
   },
   barFill: {
@@ -409,8 +426,9 @@ const styles = StyleSheet.create({
   },
   updatedText: {
     marginTop: 10,
-    color: "#B9C9BE",
-    fontSize: 10.5,
+    color: "#BAE6FD",
+    fontFamily: FONTS.bodySemi,
+    fontSize: 11,
   },
   metricsRow: {
     flexDirection: "row",
@@ -419,50 +437,51 @@ const styles = StyleSheet.create({
   },
   metricCard: {
     flex: 1,
-    padding: 14,
+    padding: 15,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
-    borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    borderColor: AURORA.border,
+    borderRadius: 18,
+    backgroundColor: AURORA.white,
   },
   metricLabel: {
-    color: "#66766B",
-    fontSize: 10,
-    fontWeight: "700",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
   },
   metricValue: {
     marginTop: 5,
-    color: "#203D32",
-    fontSize: 14,
-    fontWeight: "800",
+    color: AURORA.twilight,
+    fontFamily: FONTS.displayBold,
+    fontSize: 14.5,
   },
   adviceCard: {
     marginTop: 14,
-    padding: 16,
+    padding: 18,
     borderWidth: 1,
-    borderColor: "#DCE4D9",
-    borderRadius: 15,
-    backgroundColor: "#FFFFFF",
+    borderColor: "#86EFAC",
+    borderRadius: 20,
+    backgroundColor: AURORA.mintSoft,
   },
   adviceEyebrow: {
-    color: "#A15A37",
-    fontSize: 9.5,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    color: "#15803D",
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
   adviceText: {
     marginTop: 6,
-    color: "#203D32",
+    color: AURORA.twilight,
+    fontFamily: FONTS.bodySemi,
     fontSize: 12.5,
     lineHeight: 19,
   },
   refreshBtn: {
     marginTop: 14,
-    minHeight: 46,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "#203D32",
+    borderRadius: 14,
+    backgroundColor: AURORA.twilight,
   },
   refreshBtnDisabled: {
     opacity: 0.7,
@@ -473,8 +492,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   refreshBtnText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "800",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13.5,
   },
 });

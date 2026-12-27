@@ -1,19 +1,25 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { GradientBackdrop } from "@/components/GradientBackdrop";
 import { TokenManagerCard } from "@/components/TokenManagerCard";
+import { ADMIN_HQ, BRAND_ASSETS, FONTS } from "@/constants/theme";
 import { useAuth } from "@/context/AuthContext";
 
 export default function AdminDeviceMonitorScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { displayName, user, role, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -36,21 +42,45 @@ export default function AdminDeviceMonitorScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <View style={styles.content}>
-        <Text style={styles.eyebrow}>PUSAT KONTROL · MODUL 4 &amp; 5</Text>
-        <Text style={styles.title}>Kontrol &amp; Akun Admin</Text>
-        <Text style={styles.subtitle}>
-          Audit sesi Supabase Auth, brankas SecureStore, serta uji fitur Native
-          Device Access dari satu halaman.
-        </Text>
+    <ScrollView
+      contentContainerStyle={styles.page}
+      showsVerticalScrollIndicator={false}
+    >
+      <View
+        style={[
+          styles.heroHeader,
+          { paddingTop: Math.max(insets.top + 14, 52) },
+        ]}
+      >
+        <GradientBackdrop source={BRAND_ASSETS.gradAdminObsidian} />
+        <View style={styles.heroInner}>
+          <Text style={styles.eyebrow}>PUSAT KONTROL · HIKE RENT HQ</Text>
+          <Text style={styles.title}>
+            Kontrol &amp; <Text style={styles.titleGold}>Akun Admin</Text>
+          </Text>
+          <Text style={styles.subtitle}>
+            Kelola keamanan sesi pengelola, brankas token, serta akses cepat
+            perangkat navigasi &amp; notifikasi Basecamp.
+          </Text>
+        </View>
+      </View>
 
+      <View style={styles.content}>
         {/* Identitas Sesi Admin */}
         <View style={styles.identityCard}>
           <View style={styles.identityHeader}>
-            <View>
+            <View style={styles.lionFrame}>
+              <Image
+                resizeMode="contain"
+                source={BRAND_ASSETS.lionAdmin}
+                style={styles.lionImg}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
               <Text style={styles.identityName}>{displayName}</Text>
-              <Text style={styles.identityEmail}>{user?.email}</Text>
+              <Text numberOfLines={1} style={styles.identityEmail}>
+                {user?.email}
+              </Text>
             </View>
             <View style={styles.roleBadge}>
               <Text style={styles.roleBadgeText}>{role.toUpperCase()}</Text>
@@ -64,32 +94,53 @@ export default function AdminDeviceMonitorScreen() {
           </View>
         </View>
 
-        {/* Modul 5 Device Access Quick Launch */}
-        <Text style={styles.sectionTitle}>Fitur Modul 5 (Device Access)</Text>
+        {/* Fitur Perangkat & Notifikasi */}
+        <Text style={styles.sectionTitle}>Perangkat &amp; Notifikasi</Text>
         <View style={styles.toolsRow}>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/trail-location")}
             style={styles.toolButton}
           >
-            <Text style={styles.toolBadge}>EXPO-LOCATION</Text>
-            <Text style={styles.toolTitle}>Buka GPS &amp; Basecamp ›</Text>
+            <Ionicons color="#38BDF8" name="location" size={18} />
+            <Text style={styles.toolBadge}>NAVIGASI GPS</Text>
+            <Text style={styles.toolTitle}>GPS &amp; Basecamp ›</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/compass")}
             style={styles.toolButton}
           >
-            <Text style={styles.toolBadge}>EXPO-SENSORS</Text>
-            <Text style={styles.toolTitle}>Buka Kompas Digital ›</Text>
+            <Ionicons color="#C084FC" name="compass" size={18} />
+            <Text style={styles.toolBadge}>KOMPAS 360°</Text>
+            <Text style={styles.toolTitle}>Kompas Digital ›</Text>
           </Pressable>
         </View>
 
-        {/* Modul 4 Persistent Token Manager */}
-        <Text style={styles.sectionTitle}>
-          Brankas Token Persisten (Modul 4)
-        </Text>
-        <TokenManagerCard />
+        <View style={[styles.toolsRow, { marginTop: 10 }]}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/battery")}
+            style={styles.toolButton}
+          >
+            <Ionicons color="#4ADE80" name="battery-charging" size={18} />
+            <Text style={styles.toolBadge}>DAYA PERANGKAT</Text>
+            <Text style={styles.toolTitle}>Monitor Daya ›</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/notifications")}
+            style={styles.toolButton}
+          >
+            <Ionicons color={ADMIN_HQ.goldBright} name="notifications" size={18} />
+            <Text style={styles.toolBadge}>NOTIFIKASI</Text>
+            <Text style={styles.toolTitle}>Pusat Notifikasi ›</Text>
+          </Pressable>
+        </View>
+
+        {/* Keamanan Sesi & Token */}
+        <Text style={styles.sectionTitle}>Keamanan Sesi &amp; Brankas Token</Text>
+        <TokenManagerCard variant="admin" />
 
         {/* Akses Tampilan User */}
         <Pressable
@@ -97,16 +148,18 @@ export default function AdminDeviceMonitorScreen() {
           onPress={() => router.push("/(tabs)")}
           style={styles.switchUserBtn}
         >
+          <Ionicons color={ADMIN_HQ.obsidian} name="eye" size={18} />
           <Text style={styles.switchUserBtnText}>
-            Tinjau Aplikasi dalam Mode User ›
+            Tinjau Aplikasi dalam Mode User
           </Text>
+          <Ionicons color={ADMIN_HQ.obsidian} name="arrow-forward" size={16} />
         </Pressable>
 
-        {errorMsg && (
+        {errorMsg ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{errorMsg}</Text>
           </View>
-        )}
+        ) : null}
 
         {/* Logout Admin */}
         <Pressable
@@ -121,7 +174,10 @@ export default function AdminDeviceMonitorScreen() {
               <Text style={styles.signOutText}>Mengakhiri Sesi Admin...</Text>
             </View>
           ) : (
-            <Text style={styles.signOutText}>Keluar dari Panel Admin</Text>
+            <View style={styles.loadingRow}>
+              <Ionicons color="#FCA5A5" name="log-out-outline" size={18} />
+              <Text style={styles.signOutText}>Keluar dari Panel Admin HQ</Text>
+            </View>
           )}
         </Pressable>
       </View>
@@ -132,95 +188,132 @@ export default function AdminDeviceMonitorScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingTop: 50,
-    paddingBottom: 36,
-    backgroundColor: "#0F1A16",
+    paddingBottom: 112,
+    backgroundColor: ADMIN_HQ.obsidian,
   },
-  content: {
+  heroHeader: {
+    overflow: "hidden",
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    paddingTop: 56,
+    paddingBottom: 22,
+    paddingHorizontal: 18,
+    backgroundColor: ADMIN_HQ.pineDark,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(245, 158, 11, 0.3)",
+  },
+  heroInner: {
     width: "100%",
     maxWidth: 760,
+    alignSelf: "center",
   },
   eyebrow: {
-    color: "#E8B86D",
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.9,
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 9.5,
+    letterSpacing: 1,
   },
   title: {
     marginTop: 4,
     color: "#FFFFFF",
-    fontSize: 25,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 26,
+  },
+  titleGold: {
+    color: ADMIN_HQ.goldBright,
   },
   subtitle: {
     marginTop: 5,
-    color: "#94ABA0",
-    fontSize: 12,
+    color: "#A7C4B6",
+    fontFamily: FONTS.adminBodyMedium,
+    fontSize: 12.5,
     lineHeight: 18,
+  },
+  content: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    paddingHorizontal: 18,
   },
   identityCard: {
     marginTop: 18,
     padding: 16,
-    borderRadius: 16,
-    backgroundColor: "#172721",
+    borderRadius: 20,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
   },
   identityHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    gap: 12,
+  },
+  lionFrame: {
+    width: 52,
+    height: 52,
+    borderRadius: 15,
+    backgroundColor: ADMIN_HQ.pine,
+    borderWidth: 1.2,
+    borderColor: ADMIN_HQ.gold,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  lionImg: {
+    width: 48,
+    height: 48,
   },
   identityName: {
     color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "800",
+    fontFamily: FONTS.adminDisplaySemi,
+    fontSize: 17,
   },
   identityEmail: {
-    marginTop: 3,
-    color: "#94ABA0",
+    marginTop: 2,
+    color: "#96B5A7",
+    fontFamily: FONTS.adminBodyMedium,
     fontSize: 12,
   },
   roleBadge: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "rgba(232, 184, 109, 0.18)",
+    backgroundColor: "rgba(245, 158, 11, 0.2)",
     borderWidth: 1,
-    borderColor: "rgba(232, 184, 109, 0.5)",
+    borderColor: ADMIN_HQ.gold,
   },
   roleBadgeText: {
-    color: "#E8B86D",
+    color: ADMIN_HQ.goldBright,
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
   },
   uidBox: {
-    marginTop: 12,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: "#101D18",
+    marginTop: 13,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: ADMIN_HQ.obsidian,
+    borderWidth: 1,
+    borderColor: ADMIN_HQ.pineBorder,
   },
   uidLabel: {
-    color: "#8EA499",
+    color: ADMIN_HQ.goldText,
+    fontFamily: FONTS.adminBodyExtra,
     fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
   },
   uidValue: {
     marginTop: 4,
-    color: "#D4EEAA",
-    fontSize: 11,
+    color: "#BEF264",
+    fontFamily: FONTS.adminBodySemi,
+    fontSize: 11.5,
   },
   sectionTitle: {
-    marginTop: 20,
-    marginBottom: 8,
-    color: "#F3F7F4",
-    fontSize: 14,
-    fontWeight: "800",
+    marginTop: 22,
+    marginBottom: 10,
+    color: "#FFFFFF",
+    fontFamily: FONTS.adminDisplayBold,
+    fontSize: 16,
   },
   toolsRow: {
     flexDirection: "row",
@@ -229,58 +322,61 @@ const styles = StyleSheet.create({
   toolButton: {
     flex: 1,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: "#172721",
+    borderRadius: 16,
+    backgroundColor: ADMIN_HQ.pineDark,
     borderWidth: 1,
-    borderColor: "#243A31",
+    borderColor: ADMIN_HQ.pineBorder,
   },
   toolBadge: {
-    color: "#E8B86D",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+    marginTop: 6,
+    color: ADMIN_HQ.goldText,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 8.5,
+    letterSpacing: 0.7,
   },
   toolTitle: {
-    marginTop: 5,
+    marginTop: 3,
     color: "#FFFFFF",
-    fontSize: 12.5,
-    fontWeight: "800",
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13,
   },
   switchUserBtn: {
-    marginTop: 16,
-    minHeight: 46,
+    marginTop: 18,
+    minHeight: 50,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
-    backgroundColor: "#E8B86D",
+    gap: 8,
+    borderRadius: 14,
+    backgroundColor: ADMIN_HQ.gold,
   },
   switchUserBtnText: {
-    color: "#0F1A16",
-    fontSize: 13,
-    fontWeight: "800",
+    color: ADMIN_HQ.obsidian,
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13.5,
   },
   errorBox: {
     marginTop: 12,
     padding: 12,
-    borderRadius: 10,
-    backgroundColor: "rgba(153, 27, 27, 0.25)",
+    borderRadius: 12,
+    backgroundColor: "rgba(153, 27, 27, 0.3)",
     borderWidth: 1,
-    borderColor: "rgba(248, 113, 113, 0.45)",
+    borderColor: "rgba(248, 113, 113, 0.5)",
   },
   errorText: {
     color: "#FCA5A5",
+    fontFamily: FONTS.adminBodySemi,
     fontSize: 12,
-    fontWeight: "600",
   },
   signOutBtn: {
     marginTop: 12,
-    minHeight: 46,
+    minHeight: 50,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(248, 113, 113, 0.45)",
-    backgroundColor: "rgba(153, 27, 27, 0.22)",
+    backgroundColor: "rgba(153, 27, 27, 0.24)",
   },
   disabledBtn: {
     opacity: 0.65,
@@ -291,8 +387,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   signOutText: {
-    color: "#FCA5A5",
-    fontSize: 13,
-    fontWeight: "800",
+    color: "#FECDD3",
+    fontFamily: FONTS.adminBodyExtra,
+    fontSize: 13.5,
   },
 });

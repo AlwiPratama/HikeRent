@@ -1,6 +1,12 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, type ImageProps } from "expo-image";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import type { EquipmentItem } from "@/constants/equipment";
+import {
+  resolveEquipmentImage,
+  type BadgeTone,
+  type EquipmentItem,
+} from "@/constants/equipment";
+import { AURORA, CATEGORY_THEMES, FONTS } from "@/constants/theme";
 
 interface EquipmentCardProps {
   item: EquipmentItem;
@@ -11,8 +17,23 @@ interface EquipmentCardProps {
   cardWidth?: number;
 }
 
+const BADGE_COLORS: Record<BadgeTone, { bg: string; fg: string }> = {
+  coral: { bg: AURORA.coral, fg: "#FFFFFF" },
+  amber: { bg: AURORA.amber, fg: "#0D2233" },
+  sky: { bg: AURORA.glacier, fg: "#FFFFFF" },
+  mint: { bg: AURORA.auroraMint, fg: "#FFFFFF" },
+  violet: { bg: AURORA.violet, fg: "#FFFFFF" },
+};
+
 function formatPrice(price: number): string {
   return `Rp${price.toLocaleString("id-ID")}`;
+}
+
+function formatCompactPrice(price: number): string {
+  if (price >= 1000) {
+    return `Rp${Math.round(price / 1000)}rb`;
+  }
+  return `Rp${price}`;
 }
 
 export function EquipmentCard({
@@ -23,276 +44,545 @@ export function EquipmentCard({
   compact = false,
   cardWidth,
 }: EquipmentCardProps) {
-  return (
-    <View
-      style={[
-        styles.card,
-        compact && styles.compactCard,
-        cardWidth ? { width: cardWidth } : undefined,
-      ]}
-    >
-      <Pressable accessibilityRole="button" onPress={onOpen}>
-        <Image
-          accessibilityLabel={item.name}
-          source={{ uri: item.image }}
-          style={[
-            styles.image,
-            compact && styles.compactImage,
-            compact && cardWidth ? { height: cardWidth * 0.7 } : undefined,
-          ]}
-        />
-      </Pressable>
-      {compact ? (
+  const catStyle = CATEGORY_THEMES[item.category] ?? CATEGORY_THEMES.Tenda;
+  const badgeColor = item.badgeTone
+    ? BADGE_COLORS[item.badgeTone]
+    : BADGE_COLORS.sky;
+  const imgSource = resolveEquipmentImage(item.image);
+
+  if (compact) {
+    return (
+      <View
+        style={[
+          styles.compactCard,
+          cardWidth ? { width: cardWidth } : styles.compactFullWidth,
+        ]}
+      >
+        <Pressable accessibilityRole="button" onPress={onOpen}>
+          <View
+            style={[
+              styles.compactImageWrap,
+              { backgroundColor: catStyle.bg },
+            ]}
+          >
+            <Image
+              accessibilityLabel={item.name}
+              contentFit="cover"
+              source={imgSource as ImageProps["source"]}
+              style={styles.fillImg}
+            />
+            {item.badge ? (
+              <View
+                style={[
+                  styles.badgePill,
+                  { backgroundColor: badgeColor.bg },
+                ]}
+              >
+                <Text style={[styles.badgeText, { color: badgeColor.fg }]}>
+                  {item.badge}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+
         <Pressable
-          accessibilityRole="button"
           accessibilityLabel={
-            isFavorite ? `Hapus ${item.name} dari favorit` : `Simpan ${item.name} ke favorit`
+            isFavorite
+              ? `Hapus ${item.name} dari favorit`
+              : `Simpan ${item.name} ke favorit`
           }
+          accessibilityRole="button"
           onPress={onToggleFavorite}
-          style={[styles.compactFavoriteButton, isFavorite && styles.favoriteActive]}
+          style={[
+            styles.compactFavBtn,
+            isFavorite && styles.compactFavBtnActive,
+          ]}
         >
-          <Text style={[styles.favoriteIcon, styles.compactFavoriteIcon, isFavorite && styles.favoriteIconActive]}>
+          <Text
+            style={[
+              styles.compactFavIcon,
+              isFavorite && styles.favIconActive,
+            ]}
+          >
             {isFavorite ? "♥" : "♡"}
           </Text>
         </Pressable>
-      ) : null}
-      <View style={[styles.body, compact && styles.compactBody]}>
-        {compact ? (
-          <>
-            <Text numberOfLines={1} style={styles.compactCategory}>{item.category}</Text>
-            <Text numberOfLines={2} style={styles.compactName}>{item.name}</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpen}
+          style={styles.compactBody}
+        >
+          <View style={styles.compactMetaRow}>
             <Text
               numberOfLines={1}
-              style={[styles.compactAvailability, !item.available && styles.unavailable]}
+              style={[styles.compactCatText, { color: catStyle.fg }]}
             >
-              {item.available ? "Tersedia" : "Disewa"}
+              {item.category}
             </Text>
-            <Text numberOfLines={1} style={styles.compactPrice}>{formatPrice(item.pricePerDay)}</Text>
-            <Text style={styles.compactPerDay}>per hari</Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!item.available}
-              onPress={onOpen}
-              style={[styles.compactOpenButton, !item.available && styles.openButtonDisabled]}
+            <Text style={styles.compactRating}>★ {item.rating}</Text>
+          </View>
+
+          <Text numberOfLines={2} style={styles.compactName}>
+            {item.name}
+          </Text>
+
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.compactStock,
+              !item.available && styles.stockUnavailable,
+            ]}
+          >
+            {item.available ? `✓ Ready · ${item.stock} unit` : "● Habis"}
+          </Text>
+
+          <View style={styles.compactFooter}>
+            <View>
+              <Text style={styles.compactPrice}>
+                {formatCompactPrice(item.pricePerDay)}
+              </Text>
+              <Text style={styles.compactPerDay}>/ hari</Text>
+            </View>
+            <View
+              style={[
+                styles.quickPlusBtn,
+                !item.available && styles.quickPlusDisabled,
+              ]}
             >
-              <Text numberOfLines={1} style={styles.compactOpenButtonText}>Detail</Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
-        <View style={styles.topLine}>
-          <Text style={styles.category}>{item.category}</Text>
-          <Text style={styles.rating}>★ {item.rating}</Text>
+              <Text style={styles.quickPlusText}>
+                {item.available ? "+" : "×"}
+              </Text>
+            </View>
+          </View>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onOpen}
+        style={styles.imageWrap}
+      >
+        <Image
+          accessibilityLabel={item.name}
+          contentFit="cover"
+          source={imgSource as ImageProps["source"]}
+          style={styles.image}
+        />
+        {item.badge ? (
+          <View
+            style={[
+              styles.badgePillLarge,
+              { backgroundColor: badgeColor.bg },
+            ]}
+          >
+            <Text style={[styles.badgeTextLarge, { color: badgeColor.fg }]}>
+              {item.badge}
+            </Text>
+          </View>
+        ) : null}
+        <View style={styles.gradeTag}>
+          <Text style={styles.gradeTagText}>✓ {item.grade}</Text>
         </View>
-        <Text style={styles.name}>{item.name}</Text>
-        <Text
-          style={[
-            styles.availability,
-            !item.available && styles.unavailable,
-          ]}
-        >
-          {item.available ? `Tersedia · ${item.stock} unit` : "Sedang disewa"}
+      </Pressable>
+
+      <Pressable
+        accessibilityLabel={
+          isFavorite
+            ? `Hapus ${item.name} dari favorit`
+            : `Simpan ${item.name} ke favorit`
+        }
+        accessibilityRole="button"
+        onPress={onToggleFavorite}
+        style={[styles.favBtn, isFavorite && styles.favBtnActive]}
+      >
+        <Text style={[styles.favIcon, isFavorite && styles.favIconActive]}>
+          {isFavorite ? "♥" : "♡"}
         </Text>
+      </Pressable>
+
+      <View style={styles.body}>
+        <View style={styles.topLine}>
+          <View
+            style={[
+              styles.catPill,
+              { backgroundColor: catStyle.bg, borderColor: catStyle.border },
+            ]}
+          >
+            <Text style={[styles.catPillText, { color: catStyle.fg }]}>
+              {catStyle.emoji} {item.category}
+            </Text>
+          </View>
+          <Text style={styles.rating}>
+            ★ {item.rating}{" "}
+            <Text style={styles.reviewsMuted}>({item.reviewsCount})</Text>
+          </Text>
+        </View>
+
+        <Text style={styles.name}>{item.name}</Text>
+        <Text numberOfLines={2} style={styles.desc}>
+          {item.description}
+        </Text>
+
+        <View style={styles.specStrip}>
+          <Text style={styles.specPill}>{item.capacity}</Text>
+          <Text style={styles.specPill}>{item.weight}</Text>
+          <Text style={styles.specPill}>{item.waterproof}</Text>
+        </View>
+
         <View style={styles.bottomLine}>
           <View>
-            <Text style={styles.price}>{formatPrice(item.pricePerDay)}</Text>
-            <Text style={styles.perDay}>per unit / hari</Text>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>{formatPrice(item.pricePerDay)}</Text>
+              <Text style={styles.perDay}>/ hari</Text>
+            </View>
+            <Text
+              style={[
+                styles.availability,
+                !item.available && styles.stockUnavailable,
+              ]}
+            >
+              {item.available
+                ? `● Tersedia ${item.stock} unit di Basecamp`
+                : "● Stok sedang disewa semua"}
+            </Text>
           </View>
+
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={
-              isFavorite ? `Hapus ${item.name} dari favorit` : `Simpan ${item.name} ke favorit`
-            }
-            onPress={onToggleFavorite}
-            style={[styles.favoriteButton, isFavorite && styles.favoriteActive]}
+            disabled={!item.available}
+            onPress={onOpen}
+            style={[
+              styles.openButton,
+              !item.available && styles.openButtonDisabled,
+            ]}
           >
-            <Text style={[styles.favoriteIcon, isFavorite && styles.favoriteIconActive]}>
-              {isFavorite ? "♥" : "♡"}
+            <Text style={styles.openButtonText}>
+              {item.available ? "Detail & Sewa ›" : "Habis"}
             </Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          disabled={!item.available}
-          onPress={onOpen}
-          style={[styles.openButton, !item.available && styles.openButtonDisabled]}
-        >
-          <Text style={styles.openButtonText}>
-            {item.available ? "Lihat detail & sewa" : "Belum tersedia"}
-          </Text>
-        </Pressable>
-          </>
-        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Full Card
   card: {
+    position: "relative",
     overflow: "hidden",
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    backgroundColor: AURORA.card,
     borderWidth: 1,
-    borderColor: "#E5E9E1",
+    borderColor: AURORA.border,
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 4,
+  },
+  imageWrap: {
+    position: "relative",
+    width: "100%",
+    height: 186,
+    backgroundColor: AURORA.skySoft,
   },
   image: {
     width: "100%",
-    height: 170,
-    backgroundColor: "#DDE3D9",
+    height: "100%",
   },
-  compactCard: {
-    position: "relative",
-    borderRadius: 12,
+  fillImg: {
+    width: "100%",
+    height: "100%",
   },
-  compactImage: {
-    height: 100,
-  },
-  body: {
-    padding: 15,
-  },
-  compactBody: {
-    padding: 8,
-  },
-  compactCategory: {
-    color: "#A15A37",
-    fontSize: 8,
-    fontWeight: "800",
-    textTransform: "uppercase",
-  },
-  compactName: {
-    minHeight: 30,
-    marginTop: 4,
-    color: "#203D32",
-    fontSize: 11,
-    fontWeight: "800",
-    lineHeight: 14,
-  },
-  compactAvailability: {
-    marginTop: 3,
-    color: "#496B52",
-    fontSize: 9,
-    fontWeight: "700",
-  },
-  compactPrice: {
-    marginTop: 7,
-    color: "#203D32",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  compactPerDay: {
-    marginTop: 1,
-    color: "#79837A",
-    fontSize: 8,
-  },
-  compactOpenButton: {
-    alignItems: "center",
-    marginTop: 8,
-    paddingVertical: 7,
-    borderRadius: 7,
-    backgroundColor: "#203D32",
-  },
-  compactOpenButtonText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "800",
-  },
-  compactFavoriteButton: {
+  badgePillLarge: {
     position: "absolute",
-    zIndex: 1,
-    top: 7,
-    right: 7,
-    width: 27,
-    height: 27,
+    top: 12,
+    left: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  badgeTextLarge: {
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10,
+    letterSpacing: 0.5,
+  },
+  gradeTag: {
+    position: "absolute",
+    bottom: 10,
+    left: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "rgba(15, 37, 55, 0.86)",
+  },
+  gradeTagText: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+  },
+  favBtn: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 14,
-    backgroundColor: "#FFFFFFE8",
+    backgroundColor: "rgba(255,255,255,0.94)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  compactFavoriteIcon: {
-    fontSize: 19,
-    lineHeight: 23,
+  favBtnActive: {
+    backgroundColor: AURORA.coralSoft,
+  },
+  favIcon: {
+    color: AURORA.muted,
+    fontSize: 21,
+    lineHeight: 24,
+  },
+  favIconActive: {
+    color: AURORA.coral,
+  },
+  body: {
+    padding: 16,
   },
   topLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  category: {
-    color: "#A15A37",
+  catPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  catPillText: {
+    fontFamily: FONTS.bodyExtra,
     fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
+    letterSpacing: 0.4,
   },
   rating: {
-    color: "#8E6823",
+    color: AURORA.amber,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 12,
+  },
+  reviewsMuted: {
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
     fontSize: 11,
-    fontWeight: "700",
   },
   name: {
-    marginTop: 7,
-    color: "#203D32",
-    fontSize: 17,
-    fontWeight: "800",
+    marginTop: 8,
+    color: AURORA.ink,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 19,
   },
-  availability: {
+  desc: {
     marginTop: 4,
-    color: "#496B52",
-    fontSize: 11,
-    fontWeight: "700",
+    color: AURORA.muted,
+    fontFamily: FONTS.bodyRegular,
+    fontSize: 12,
+    lineHeight: 17,
   },
-  unavailable: {
-    color: "#A15A37",
+  specStrip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 10,
+  },
+  specPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: AURORA.surfaceSubtle,
+    color: AURORA.inkSoft,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
+    overflow: "hidden",
   },
   bottomLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 13,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "#E8F1F7",
+    gap: 10,
+  },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
   },
   price: {
-    color: "#203D32",
-    fontSize: 16,
-    fontWeight: "800",
+    color: AURORA.glacier,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 18,
   },
   perDay: {
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 11,
+  },
+  availability: {
     marginTop: 2,
-    color: "#79837A",
-    fontSize: 10,
+    color: AURORA.auroraMint,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10.5,
   },
-  favoriteButton: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 19,
-    backgroundColor: "#F3F4EE",
-  },
-  favoriteActive: {
-    backgroundColor: "#E4F0E4",
-  },
-  favoriteIcon: {
-    color: "#496B52",
-    fontSize: 23,
-    lineHeight: 27,
-  },
-  favoriteIconActive: {
-    color: "#26734A",
+  stockUnavailable: {
+    color: AURORA.coral,
   },
   openButton: {
-    alignItems: "center",
-    marginTop: 13,
+    paddingHorizontal: 16,
     paddingVertical: 11,
-    borderRadius: 9,
-    backgroundColor: "#203D32",
+    borderRadius: 14,
+    backgroundColor: AURORA.twilight,
   },
   openButtonDisabled: {
-    backgroundColor: "#8A918B",
+    backgroundColor: "#94A3B8",
   },
   openButtonText: {
-    color: "#FFFFFF",
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayBold,
     fontSize: 12,
-    fontWeight: "800",
+  },
+
+  // Compact Grid Card (2-column modern shop grid!)
+  compactCard: {
+    position: "relative",
+    overflow: "hidden",
+    borderRadius: 22,
+    backgroundColor: AURORA.card,
+    borderWidth: 1,
+    borderColor: AURORA.border,
+    shadowColor: AURORA.twilight,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  compactFullWidth: {
+    width: "100%",
+  },
+  compactImageWrap: {
+    position: "relative",
+    width: "100%",
+    height: 132,
+    overflow: "hidden",
+  },
+  badgePill: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  badgeText: {
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9,
+    letterSpacing: 0.4,
+  },
+  compactFavBtn: {
+    position: "absolute",
+    zIndex: 2,
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.92)",
+  },
+  compactFavBtnActive: {
+    backgroundColor: AURORA.coralSoft,
+  },
+  compactFavIcon: {
+    color: AURORA.muted,
+    fontSize: 17,
+    lineHeight: 20,
+  },
+  compactBody: {
+    padding: 11,
+  },
+  compactMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  compactCatText: {
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 9.5,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  compactRating: {
+    color: AURORA.amber,
+    fontFamily: FONTS.bodyExtra,
+    fontSize: 10,
+  },
+  compactName: {
+    minHeight: 34,
+    marginTop: 4,
+    color: AURORA.ink,
+    fontFamily: FONTS.displayBold,
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  compactStock: {
+    marginTop: 3,
+    color: AURORA.auroraMint,
+    fontFamily: FONTS.bodyBold,
+    fontSize: 10,
+  },
+  compactFooter: {
+    marginTop: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  compactPrice: {
+    color: AURORA.glacier,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 15,
+  },
+  compactPerDay: {
+    color: AURORA.muted,
+    fontFamily: FONTS.bodySemi,
+    fontSize: 9.5,
+    marginTop: -2,
+  },
+  quickPlusBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: AURORA.twilight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickPlusDisabled: {
+    backgroundColor: "#94A3B8",
+  },
+  quickPlusText: {
+    color: AURORA.auroraLime,
+    fontFamily: FONTS.displayExtra,
+    fontSize: 17,
+    lineHeight: 20,
   },
 });
