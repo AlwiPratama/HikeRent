@@ -49,3 +49,10 @@ example
 # generated native folders
 /ios
 /android
+
+# local presentation & video production assets (kept locally, not bloated into git)
+~$*
+*.mp4
+*.pptx
+Mentahan iklan HikeRent/
+HikeRent_Aset_Video_Gemini/

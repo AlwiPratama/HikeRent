@@ -1,0 +1,30 @@
+# EAS Build ignore list (excludes large presentation/video files & build caches,
+# while keeping .env EXPO_PUBLIC_* keys and google-services.json for standalone APK!)
+node_modules/
+.git/
+.expo/
+dist/
+web-build/
+/ios
+/android
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+*firebase-adminsdk*.json
+*.tsbuildinfo
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+Thumbs.db
+
+# Exclude large presentation & promotional media files from cloud upload
+*.mp4
+*.pptx
+*.pdf
+Mentahan iklan HikeRent/
+HikeRent_Aset_Video_Gemini/

@@ -60,7 +60,7 @@ export function BasecampMapCard({
         const ty = yTile + dy;
         tiles.push({
           key: `${zoom}-${tx}-${ty}`,
-          uri: `https://basemaps.cartocdn.com/rastertiles/voyager/${zoom}/${tx}/${ty}@2x.png`,
+          uri: `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`,
           left: (dx + 1) * TILE_SIZE,
           top: (dy + 1) * TILE_SIZE,
         });
@@ -133,7 +133,10 @@ export function BasecampMapCard({
             <Image
               key={tile.key}
               contentFit="fill"
-              source={{ uri: tile.uri }}
+              source={{
+                uri: tile.uri,
+                headers: { "User-Agent": "HikeRentMalang/1.0 (UMM Project)" },
+              }}
               style={[styles.tile, { left: tile.left, top: tile.top }]}
             />
           ))}
